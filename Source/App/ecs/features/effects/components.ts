@@ -1,0 +1,9 @@
+export type ComponentEffects = { ids: string[] };
+export type ComponentSourceId = string;
+export type ComponentTargetId = string;
+export type ComponentOriginSkillId = string;
+export type ComponentDamageEffect = Record<string, never>;
+export type ComponentHealEffect = { amount: number };
+export type ComponentSequence = number;
+export type ComponentConfirmedDamage = { confirmed: number; roll: number; critical: boolean };
+export type TagLifesteal = true;

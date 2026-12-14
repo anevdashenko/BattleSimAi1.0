@@ -1,0 +1,14 @@
+{
+  "best_of": 5,
+  "max_ticks": 600,
+  "tick_ms": 100,
+  "unit": {
+    "max_hp": 100,
+    "base_stats": {
+      "DamageMin": 8,
+      "DamageMax": 12,
+      "CritChance": 0.15,
+      "CritMultiplier": 1.5
+    }
+  }
+}

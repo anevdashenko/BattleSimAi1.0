@@ -13,4 +13,10 @@ Implement [battle §§4–5](../../battle_system.md) and [core §4.2](../../core
 
 ## Acceptance
 
-Test damage (10 + 5) × 2 = 30, 20% lifesteal = 6, capped heal, simultaneous lethal hits, lethal final tick and empty builds. Check no transient entities survive cleanup. Compare full and summary outcomes.
+Test damage (10 + 5) × 2 = 30, 20% lifesteal = 6, capped heal, simultaneous lethal hits, lethal final tick and passive-only builds. Check no transient entities survive cleanup. Compare full and summary outcomes.
+
+## Runtime contract
+
+Call `runRound({ left, right, catalog, seed, mode })` with prepared participants and a uint32 seed. The default `full` mode returns frozen replay rows. In `summary` the rows array is empty. Source and target IDs refer to the initial snapshot sides. The skill ID identifies the owned skill instance. Winner IDs identify tournament participants.
+
+Each HP row stores the positive magnitude of the actual change in `amount` and the resulting `hpAfter`. Damage includes `confirmed`, `roll` and `critical`. Healing includes `requested`, even when a living target already has full HP. Discard heals for defeated targets. The replay clock uses `timeMs` and breaks ties by `sequence`.

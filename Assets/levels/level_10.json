@@ -1,0 +1,20 @@
+{
+  "id": 10,
+  "participants": 8,
+  "budget": 100,
+  "best_of": 7,
+  "pool": [
+    {"skill_id": "strike", "cost": 60},
+    {"skill_id": "mend", "cost": 40},
+    {"skill_id": "drain", "cost": 40}
+  ],
+  "opponents": [
+    ["strike", "drain"],
+    ["strike", "drain"],
+    ["strike", "mend"],
+    ["strike"],
+    ["strike", "mend"],
+    ["strike", "drain"],
+    ["strike"]
+  ]
+}

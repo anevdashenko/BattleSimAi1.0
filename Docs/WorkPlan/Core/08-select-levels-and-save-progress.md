@@ -13,3 +13,9 @@ Implement [core §3.1](../../core.md) in the existing Base scene. Keep RootComma
 ## Acceptance
 
 Test a grid taller than the viewport and an invalid level. Rapid selection starts one transition. Return to Base after a recorded victory and verify completion survives reload.
+
+## Runtime contract
+
+The English menu lists the 12 shipped demo levels in manifest order. Scroll by wheel or drag. The current Game preview displays the participant count, budget and series format. Replace it with the setup dialog in step 09.
+
+After a successful load, read the selected ID through LevelSelectionKey and obtain the validated catalog and level via ContentKey.get(id) on the service. In step 10 call the ProgressKey service's recordResult(levelId, rank) after a normal tournament. Check storageIssue for session-only persistence. The menu reads completion on each visit.

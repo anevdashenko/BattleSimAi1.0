@@ -12,3 +12,9 @@ Compose CombatService rounds into a pure runSeries function for [core §4](../..
 ## Acceptance
 
 Inject scripted round outcomes to verify 3–0 consumes three calls, 3–2 consumes five, X = 1 works, five equal timeouts produce 0–0 and two wins plus three mutual losses terminate. Replay a fixed seed after unrelated calls and deep-compare reports.
+
+## Runtime contract
+
+Call `runSeries({ left, right, catalog, attemptSeed, bestOf: level.best_of })` from `@App/services/SeriesService`. Omitting bestOf uses the global default. The default main phase uses groupId null and pass 0. Supply `match: { phase: 'playoff', groupId, pass }` for playoffs, starting at pass 1. Draw one seed per attempt via `createAttemptSeed(previous)` in the browser.
+
+The match ID serializes the seed, phase, group ID, pass and sorted pair. Round seeds include the zero-based round index. Score sides follow participantIds in ascending string order, independent of input order. The full report includes each round with its derived seed. Set `mode: 'summary'` to retain only match metadata, score, roundsPlayed and outcome.

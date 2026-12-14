@@ -33,6 +33,12 @@ Original short rules from `code_rules.md` (kept verbatim):
 ИГРОВОЙ ДВИЖОК Phaser
 ```
 
+- Boot CREATE precedes the root command. Level selection uses ContentKey, LevelSelectionKey and ProgressKey. Only first place completes a level.
+
+## Content
+
+- JSON lives in `Assets/configs/` and `Assets/levels/`. Reuse `Source/App/config/content/` readers and `validateLoadout` for submitted builds. Keep browser I/O in `browser.ts`.
+
 ## Command tree
 
 - All app-level logic (startup, navigation, screens, button handling, game flow, dialogs) is a **command** extending `Command` from `@Infrastructure/command`.
@@ -58,7 +64,17 @@ Original short rules from `code_rules.md` (kept verbatim):
 - **Default font for ALL labels**: `RoundsBlack` (`Assets/fonts/RoundsBlack.ttf`, `BootScene` `load.font`, `FONT_FAMILY='RoundsBlack'`, `gameTextStyle`); `scene.add.text` only via `addGameText`.
 - Services: `Source/App/services/`, stored in context, registered by `RootCommand`; know nothing about tree; do not start commands. `SceneService`, `NavigationService`, `PauseService`; keys in `Source/App/commands/contextKeys.ts`.
 
+- Gameplay commands use `TournamentSessionKey` with their lifetime signal. Clear on retry. The session owns the gameplay worker and the latest report.
+
+- Game owns the loadout world through LoadoutSessionKey. Preserve picks on reset and discard the draft on scene exit.
+
 ## ECS conventions
+
+- `runTournament` owns the competition world. Keep main points fixed during playoffs. Use player selectors for presentation and retain canonical match order for replay.
+
+- Use `runSeries` for Best-of-X. Pass the same attempt seed to all pairings in a tournament. Keep scoring in `scoreRoundSystem` and tournament points separate.
+
+- Combat uses a fresh world via `initializeRound` and round-local IDs. Only units currently carry base/current stats. Timed modifiers are ECS-only. JSON passives are permanent. `stepCombat` owns `finishTick`, including on the terminal tick.
 
 - Simulation logic lives in ECS (miniplex under `Source/App/ecs/`), not views. Portable helpers under `Source/Infrastructure/ecs/` (no `@App` imports).
 - **Data only in components**: plain interfaces/types with no methods. **Logic only in systems**: exported functions taking world/params and mutating component data.

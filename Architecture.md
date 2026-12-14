@@ -8,7 +8,7 @@
 - Source split: **App** (this project) depends on **Infrastructure** (portable); aliases `@App/*`, `@Infrastructure/*`
 - **Control flow: one tree of async commands from a single root** (`RootCommand`) — see [`command_tree_architecture.md`](command_tree_architecture.md)
 - Navigation: state machine as a command (`AppStateCommand`: `Base` ↔ `Game`) + `NavigationService`
-- Game logic: ECS via miniplex under `Source/App/ecs/`, driven by commands (пустой каркас; фичи добавляются в `ecs/features/<feature>/`)
+- Game logic: ECS via miniplex under `Source/App/ecs/`, driven by commands (изолированные миры раундов, компоненты в `ecs/features/<feature>/`)
 - Portable utilities: command tree, FSM, ECS lifecycle / entityId / blueprints / eventCleanup, Phaser UI helpers and scene transitions under `Source/Infrastructure/`
 - User intents are **Commands**; Phaser presentation stays in the view; **View → Command → Model/ECS**, commands only through `CommandContext` + services
 - Tests: vitest, unit tests for pure logic next to the code (`*.test.ts`), node environment — tested modules must not import Phaser
@@ -22,7 +22,7 @@
 | Commands | `Source/App/commands/` | All app logic, navigation and UI handling as a command tree. One small command per file, grouped by feature (`app/`, `scenes/`). Context keys in `contextKeys.ts`. `RootCommand`, `AppStateCommand`. |
 | Services | `Source/App/services/` | Glue between independent commands, stored in the command context (`SceneService`, `NavigationService`, `PauseService`). Know nothing about the tree; do not start commands. |
 | View | `Source/App/view/` | Phaser only: empty host scenes (`scenes/`), UI wrappers (`ui/`), `waitForDefaultFont`, `sceneTransition`. No logic, no service calls. |
-| ECS | `Source/App/ecs/` | Simulation world (`gameWorld`); `world.ts` entity schema (минимальный: `TagDestroyed`, `ComponentEntityId`), `tick.ts` (event cleanup → `destroySystem` last). Features under `ecs/features/<name>/` when added. Lifecycle/destroy core lives in Infrastructure; App binds schema. |
+| ECS | `Source/App/ecs/` | Shared app world (`gameWorld`) and isolated combat worlds from `createWorld()`, shared schema in `world.ts`, `tick.ts` (event cleanup → `destroySystem` last). Features under `ecs/features/<name>/` when added. Lifecycle/destroy core lives in Infrastructure; App binds schema. |
 | Config (TS) | `Source/App/config/` | Size, colors, fade timing, shared view theme (`gameConfig.ts`). |
 
 Dependency: **App → Infrastructure** only. Path on disk is `Source` (capital S) at the repo root.
@@ -31,7 +31,7 @@ Dependency: **App → Infrastructure** only. Path on disk is `Source` (capital S
 
 Full rules: [`command_tree_architecture.md`](command_tree_architecture.md). In short:
 
-- `main.ts` → `game.events.once(READY, ... waitForDefaultFont() -> startRootCommand(new RootCommand(game)))` — the only command created outside the tree; `RoundsBlack` loaded before any `scene.add.text`.
+- `main.ts` → `game.events.once(READY, ... Boot CREATE → waitForDefaultFont() -> startRootCommand(new RootCommand(game)))` — the only command created outside the tree; `RoundsBlack` loaded before any `scene.add.text`.
 - Every other command is created and started by its parent (`runChild` / `tryRunChild` / `startChild`).
 - Commands are async, return `CommandResult`, can be aborted; abort cascades to the whole subtree and runs disposers (LIFO). `signal` is the command lifetime (fires on any end).
 - Errors propagate: `runChild` throws `CommandFailedError`, abort is a result; catch in feature root commands, `tryRunChild` for expected failures. `{ signal }` cancels a single child (timeouts, cancel buttons).
@@ -42,10 +42,14 @@ Full rules: [`command_tree_architecture.md`](command_tree_architecture.md). In s
 - Scene changes go through `NavigationService` (`navigation.request(...)`) and `SceneService`, not raw `scene.start`.
 
 ```
-RootCommand                      puts SceneService, NavigationService, PauseService into context
+RootCommand                      owns scene, navigation, pause, content, selection and progress services
 └── AppStateCommand              StateCommand<'Base' | 'Game'>, polls NavigationService each frame
-    ├── BaseCommand              ПУСТАЯ заготовка: scene Base → idle до abort
-    └── GameCommand              ПУСТАЯ заготовка: scene Game → idle до abort
+    ├── BaseCommand              scene Base
+    │   └── SelectLevelCommand   manifest → selection → validation → Game
+    └── GameCommand              scene Game → session services
+        └── GameStateCommand         Setup ↔ Locked
+            ├── EditLoadoutCommand
+            └── ConfirmLoadoutCommand
 ```
 
 ## Scenes
@@ -55,7 +59,7 @@ Boot → Base ↔ Game
 ```
 
 - **Boot** — bootstrap / preload; `preload` loads the default font `RoundsBlack` from `Assets/fonts/RoundsBlack.ttf`; root command leaves it.
-- **Base** / **Game** — empty host scenes (`BaseScene` / `GameScene`); currently no UI — `BaseCommand` / `GameCommand` показывают сцену и ждут. Add screens under `view/` + feature commands as needed.
+- **Base** / **Game** — empty host scenes (`BaseScene` / `GameScene`); the Base command opens the English level grid. Game shows the two-column loadout editor and a locked confirmation. Both screens return to Base via X.
 - Transitions: `SceneService.show(key)` — camera fade out → stop other scenes → `scene.start` → wait for `create` → **`waitForDefaultFont` (`RoundsBlack`)** → fade in (Infrastructure `sceneTransition` `fadeOut`/`fadeIn`; `FADE_MS`).
 - Not raw `fadeToScene` + view-local `transitioning`; `SceneService` serializes scene switches; scene switching via commands + `navigation.request`.
 
@@ -72,13 +76,38 @@ Scenes/screens should not invent ad-hoc text/button styles. Prefer App wrappers 
 - Prefer one concern per component; compose entities from small pieces.
 - `Tag*` = marker with no payload; `Event*` = one-tick signal, then cleanup (`GAME_EVENT_KEYS` in `tick.ts`).
 - Despawn only via `TagDestroyed`; dedicated `destroySystem` runs **last** in the tick pipeline.
-- Portable helpers: `Source/Infrastructure/ecs/` (lifecycle, entityId, blueprints, eventCleanup). App world schema starts minimal — see [`ecs_map.md`](ecs_map.md).
+- Portable helpers: `Source/Infrastructure/ecs/` (lifecycle, entityId, blueprints, eventCleanup). Each round uses `features/round/initializeRound.ts` with prepared participants, the validated catalog and a uint32 seed. Round-local IDs and the effect counter are independent of global allocation. Only units own stats. See [`ecs_map.md`](ecs_map.md).
+- `stepCombat(world, catalog, rng)` advances the clock, recalculates stats, advances cooldowns and expands casts in participant/skill ID order. It resolves all damage before healing survivors, determines KO before timeout, optionally collects replay rows and calls `finishTick` once. `services/CombatService.ts` exports the pure bounded `runRound` driver. Full and summary modes use identical simulation and RNG.
 - Tick order: feature systems → event consumers → event cleanup → **`destroySystem` (last)** (`finishTick`).
 - ECS systems do not start commands; a command drives the world and waits for outcomes. Simulation game state lives in ECS components, not in `CommandContext`.
 
+## Level selection and progress
+
+`ContentService` loads the index and retains the latest validated catalog and level. `LevelSelectionService` stores only the selected ID. `ProgressService.recordResult(levelId, rank)` adds first-place finishes to a versioned set under `battleSimBuilder.progress`. Storage errors or unsupported saves switch to memory for this session and trigger a warning in the menu. The results command will call this method in step 10.
+
+## Loadout editing
+
+`LoadoutSessionService` owns one draft world per Game visit. Commands submit one request per update. The view receives row projections and balances, with independent masked scroll areas. `lockedInput()` returns a copy of the ordered picks alongside readonly level and catalog references. Start currently opens confirmation only. See [step 09](Docs/WorkPlan/Core/09-edit-and-lock-loadouts.md).
+
+## Gameplay worker
+
+`GameCommand` owns `TournamentSessionService` for one visit. Each run creates a module worker via `workers/createTournamentWorker.ts`. The worker passes normalized data into `processTournament`, which calls the shared synchronous driver. Messages contain plain data only. Series progress is published after scoring. A single full report replaces the pending job on success. Cancellation terminates the worker immediately. See [step 07](Docs/WorkPlan/Core/07-run-tournaments-off-thread.md).
+
+## Round-robin tournament
+
+`services/TournamentService.ts` runs one isolated tournament world per attempt. It schedules all pairs, then resolves each tied group independently for up to three playoff passes before seeded lots. `ecs/features/tournament/` owns scoring, partitioning and rank assignment. Full history retains playoff matches. Player summaries project main matches only. See [step 06](Docs/WorkPlan/Core/06-rank-round-robin-tournaments.md).
+
+## Best-of series
+
+`services/SeriesService.ts` exports pure `runSeries`. It keeps score in a series world and calls `runRound` with a fresh combat world and derived seed for each round. The browser draws one attempt seed via `services/browserAttemptSeed.ts`. Main and playoff matches use separate identities. Full reports keep ordered round logs. Summary reports omit the rounds array. See [step 05](Docs/WorkPlan/Core/05-run-seeded-best-of-series.md).
+
+## Content contracts
+
+Pure Zod readers in `Source/App/config/content/` validate external JSON. `readCatalog` checks effect references and converts cooldown milliseconds into ticks. `readIndex`, `readDraft`, `readLevel` and `validateLoadout` return readonly data or issues with file and indexed JSON path. Only `browser.ts` fetches public assets. See [step 01](Docs/WorkPlan/Core/01-define-configuration-contracts.md) for examples.
+
 ## Assets and build
 
-- Vite `publicDir` = `Assets/` (files available at `/…` in dev and build); сейчас только `Assets/fonts/RoundsBlack.ttf`.
+- Vite `publicDir` = `Assets/` (files available at `/…` in dev and build); `Assets/fonts/RoundsBlack.ttf`, `Assets/configs/*.json`, `Assets/levels/*.json`.
 - Entry HTML: `index.html` → `/Source/App/main.ts`.
 - Aliases: `@App/*` → `Source/App/*`, `@Infrastructure/*` → `Source/Infrastructure/*`.
 - `Source/vite-env.d.ts` `vite/client`; `import.meta.env.DEV` for `__commandTree`.

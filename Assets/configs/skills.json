@@ -1,0 +1,19 @@
+{
+  "strike": {
+    "components": [
+      { "component_id": "Cooldown", "params": { "ms": 1000 } },
+      { "component_id": "Effects", "params": { "ids": ["hit"] } }
+    ]
+  },
+  "mend": {
+    "components": [
+      { "component_id": "Cooldown", "params": { "ms": 2500 } },
+      { "component_id": "Effects", "params": { "ids": ["restore"] } }
+    ]
+  },
+  "drain": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "LifestealPercent": 0.2 } } }
+    ]
+  }
+}

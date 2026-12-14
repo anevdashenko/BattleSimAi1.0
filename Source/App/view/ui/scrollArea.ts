@@ -7,6 +7,8 @@ export type ScrollArea = {
   viewHeight: number;
   setScrollY(y: number): void;
   setContentHeight(height: number): void;
+  clipButton(bg: Phaser.GameObjects.Rectangle): void;
+  isTap(): boolean;
   destroy(): void;
 };
 
@@ -18,6 +20,7 @@ export type ScrollAreaOptions = {
   width: number;
   height: number;
   depth?: number;
+  onScroll?: (offset: number, max: number) => void;
 };
 
 /** View-only scrollable panel; no domain logic. Clips with a geometry mask. */
@@ -49,18 +52,39 @@ export function createScrollArea(scene: Phaser.Scene, options: ScrollAreaOptions
     const maxScroll = Math.max(0, contentHeight - height);
     scrollY = Math.max(0, Math.min(maxScroll, y));
     apply();
+    options.onScroll?.(scrollY, maxScroll);
   };
 
+  const inside = (pointer: Phaser.Input.Pointer) =>
+    pointer.x >= originX && pointer.x < originX + width &&
+    pointer.y >= originY && pointer.y < originY + height;
+  let moved = false;
+  let drag: { pointer: Phaser.Input.Pointer; offset: number } | undefined;
+  const start = (pointer: Phaser.Input.Pointer) => {
+    moved = false;
+    if (inside(pointer)) drag = { pointer, offset: scrollY };
+  };
+  const move = (pointer: Phaser.Input.Pointer) => {
+    if (drag?.pointer === pointer && pointer.isDown && pointer.getDistance() > 10) {
+      moved = true;
+      setScrollY(drag.offset + pointer.downY - pointer.y);
+    }
+  };
+  const end = () => { drag = undefined; };
   const onWheel = (
-    _pointer: Phaser.Input.Pointer,
+    pointer: Phaser.Input.Pointer,
     _objects: Phaser.GameObjects.GameObject[],
     _dx: number,
     dy: number,
   ): void => {
-    setScrollY(scrollY + dy * 0.5);
+    if (inside(pointer)) setScrollY(scrollY + dy * 0.5);
   };
 
   scene.input.on('wheel', onWheel);
+  scene.input.on('pointerdown', start);
+  scene.input.on('pointermove', move);
+  scene.input.on('pointerup', end);
+  scene.input.on('pointerupoutside', end);
 
   return {
     container,
@@ -73,8 +97,22 @@ export function createScrollArea(scene: Phaser.Scene, options: ScrollAreaOptions
       contentHeight = Math.max(0, h);
       setScrollY(scrollY);
     },
+    clipButton(bg) {
+      const input = bg.input!;
+      const contains = input.hitAreaCallback;
+      input.hitAreaCallback = (rect, dx, dy, obj) => {
+        const y = bg.y - bg.displayOriginY + dy - scrollY;
+        const x = bg.x - bg.displayOriginX + dx;
+        return y >= 0 && y < height && x >= 0 && x < width && contains(rect, dx, dy, obj);
+      };
+    },
+    isTap: () => !moved && scene.input.activePointer.getDistance() <= 10,
     destroy() {
       scene.input.off('wheel', onWheel);
+      scene.input.off('pointerdown', start);
+      scene.input.off('pointermove', move);
+      scene.input.off('pointerup', end);
+      scene.input.off('pointerupoutside', end);
       mask.destroy();
       maskGraphics.destroy();
       container.destroy(true);

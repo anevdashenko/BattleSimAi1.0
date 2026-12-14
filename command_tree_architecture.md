@@ -15,13 +15,17 @@ Code: `Source/Infrastructure/command/` (base, portable), `Source/App/commands/` 
 Current project tree:
 
 ```
-RootCommand                         puts SceneService, NavigationService, PauseService into the context
+RootCommand                         owns scene, navigation, pause, content, selection and progress services
 └── AppStateCommand                 StateCommand<'Base' | 'Game'>: Base ↔ Game
-    ├── BaseCommand                 ПУСТАЯ заготовка: scene Base → idle до abort
-    └── GameCommand                 ПУСТАЯ заготовка: scene Game → idle до abort
+    ├── BaseCommand                 scene Base
+    │   └── SelectLevelCommand   manifest → selection → validation → Game
+    └── GameCommand                 scene Game → session services
+        └── GameStateCommand         Setup ↔ Locked
+            ├── EditLoadoutCommand
+            └── ConfirmLoadoutCommand
 ```
 
-Both scene commands are empty placeholders: they show their scene via `SceneService` and then wait (`waitFor`) until the state machine aborts them. Feature logic is added as child commands of the relevant scene command.
+Both scene commands show their scene via `SceneService`. `SelectLevelCommand` owns the grid, retries failed loads and requests Game after successful validation. `GameCommand` registers `TournamentSessionKey`, `LoadoutSessionKey` and `GameRequestsKey` for one visit. Start requests Locked only after ECS validation. Edit loadout resets the lock before requesting Setup. Exiting disposes both sessions and removes all three keys. Feature logic is added as child commands of the relevant scene command.
 
 ## 2. Principles
 
@@ -134,6 +138,7 @@ const search = await this.runChild(new SearchCommand(), { signal: cancel.signal 
 RootCommand [running]
   AppStateCommand [running] state=Base
     BaseCommand [running]
+      SelectLevelCommand [running]
 ```
 
 Completed commands do not appear in the dump. A command hanging in the tree that should have finished is a sign of a leak. To add your own data to the dump, override `debugInfo()`.
@@ -167,6 +172,8 @@ Services are the link between independent commands. A service lives in the conte
 - Further services under `Source/App/services/`, registered by `RootCommand` (or by the command that owns their lifetime).
 
 Services do not start commands and do not know about the tree. A service without Phaser is portable; a service that needs Phaser (`SceneService`) receives the dependency in its constructor from the root.
+
+Content loading from a command uses `this.wait(loadCatalog(this.signal))` or the corresponding index and level adapters. Handle validation issues in the feature command. The readers never start commands.
 
 ## 7. UI in commands
 
@@ -218,7 +225,13 @@ this.context.get(NavigationKey).request('Game');
 
 Nested state machines are built the same way: their own state type, their own requests service, their own context key. The portable table FSM (`Source/Infrastructure/fsm/stateMachine.ts`, `transitionFromTable`) remains available.
 
+### Tournament session
+
+Game children access `this.context.get(TournamentSessionKey)`. Await `this.wait(session.run(input, { signal: this.signal, onProgress }))`. Calling `session.clear()` at Retry drops the report and cancels any in-flight job. Game exit disposes the session. A successful child leaves its report available to sibling states. Worker code never starts commands.
+
 ## 9. Relation to ECS
+
+Tournament orchestration uses the pure `runTournament` driver. The UI receives standings and match projections from its report. Playoff groups and individual matches stay inside the simulation. Combat setup stays in the pure model. For Best-of-X, the model calls `runSeries` once per pairing. Rounds are simulation iterations with ECS result events. They do not create child commands. The driver prepares participants once and calls `runRound` from `@App/services/CombatService`. Each call creates an isolated world internally and returns a report with initial snapshots. Replay uses recorded rows. Cast scheduling runs inside the model through `stepCombat`. Individual skill activations are ECS events.
 
 - ECS is the simulation engine; the command tree is the application's control flow.
 - A command creates/prepares the world and starts the tick, then waits for the outcome: via a service, an event or polling in `nextFrame()`.

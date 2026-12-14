@@ -27,7 +27,7 @@ Turn [core §2](../../core.md) and [battle design §2](../../battle_system.md) i
 {"id":1,"participants":2,"budget":100,"pool":[{"skill_id":"strike","cost":100}],"opponents":[["strike"]]}
 ```
 
-Require N ≥ 2, exactly N−1 opponent arrays, unique pool IDs and nonnegative safe integer costs and budget. Share validateLoadout across imports, UI and generator. Reject unknown, repeated or unaffordable picks per unit. Preserve array order. Allow empty builds provisionally for stalemate tests. Separate editor draft validation from full validation before opponents exist.
+Require N ≥ 2, exactly N−1 opponent arrays, unique pool IDs and nonnegative safe integer costs and budget. Share validateLoadout across imports, UI and generator. Reject unknown, repeated or unaffordable picks per unit. Preserve array order. Require at least one skill per submitted build. Use passive-only builds for stalemate tests. Separate editor draft validation from full validation before opponents exist.
 
 ## Acceptance
 
@@ -35,4 +35,13 @@ Load a small fixture in Node. Test missing references, invalid override, duplica
 
 ## Confirmed combat stats
 
-Replace BaseDamage with paired integer DamageMin and DamageMax (0 ≤ min ≤ max). Add CritChance in [0,1] and CritMultiplier ≥ 1. Proposed neutral defaults are 0 and 1. Use a nonzero chance and multiplier above 1 in the playable fixture. Validate base values and check effective bounds after modifier application. For fractional modified endpoints propose ceil(min) and floor(max), reporting an invalid empty range.
+Replace BaseDamage with paired integer DamageMin and DamageMax (0 ≤ min ≤ max). Add CritChance in [0,1] and CritMultiplier ≥ 1. Proposed neutral defaults are 0 and 1. Use a nonzero chance and multiplier above 1 in the playable fixture. Validate base values and check effective bounds after modifier application. For fractional modified endpoints use ceil(min) and floor(max), reporting an invalid empty range.
+
+## Implemented format
+
+See [game defaults](../../../Assets/configs/game_config.json), [skills](../../../Assets/configs/skills.json), [effects](../../../Assets/configs/effects.json) and [level 1](../../../Assets/levels/level_1.json). IDs use letters, digits, underscores and hyphens. The sample values are initial test data.
+
+- Active skills pair Cooldown and Effects. Passive StatModifier accepts a nonempty modifiers dictionary over known stats and an optional operation of Additive (default) or Multiplicative. A skill may combine both capabilities.
+- DamageEffect targets enemy. HealEffect targets self and requires a positive amount. The normalized catalog uses component descriptors with key and params. Cooldown params store ticks.
+- An editor draft omits opponents. A complete level includes exactly N−1 nonempty builds. Draft editing may transiently leave the selection empty. Validate submitted builds before starting, saving or evaluating them.
+- Use readCatalog, readIndex, readDraft and readLevel for in-memory inputs. The browser adapters loadCatalog, loadIndex and loadLevel accept an optional AbortSignal. Errors identify the file and path, for example $.opponents[1][0].

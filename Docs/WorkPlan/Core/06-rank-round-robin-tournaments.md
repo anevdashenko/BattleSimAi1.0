@@ -12,3 +12,9 @@ Implement [core §4.1](../../core.md) in ecs/features/tournament with a pure Tou
 ## Acceptance
 
 For N = 10 verify 45 main series and 9 player summaries. Script a three-way cycle and an independent two-way tie. Check points never change during playoffs. Run all-passive builds to prove termination and deterministic unique ranks. Total main points must equal decisive main series.
+
+## Runtime contract
+
+Call `runTournament({ catalog, level, playerSkillIds, attemptSeed })` from `@App/services/TournamentService` with a normalized level from `readLevel`. The player ID is `player`. Opponent IDs follow level order from `ai-1`. Every series uses the resolved level best_of. The default full report retains rounds. Set `mode: 'summary'` to omit round details for generator evaluations.
+
+The immutable result includes levelId, attemptSeed, playerId, standings, matches and resolution. Match sequence starts at zero. A playoff group ID serializes its sorted participant IDs. Each playoff trace records the group, pass and local scores before subdivision. Lot decisions record sortedIds, label and permutation separately. Use `selectPlayerMainMatches(report)` for the quick summary and `selectHistory(report)` for all full series in replay order.

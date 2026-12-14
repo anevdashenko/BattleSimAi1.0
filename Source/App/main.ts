@@ -26,6 +26,9 @@ const game = new Phaser.Game(config);
 // Wait for `RoundsBlack` before creating any Phaser text on `Base` (no first-render fallback).
 game.events.once(Phaser.Core.Events.READY, () => {
   void (async (): Promise<void> => {
+    // READY starts Boot's asynchronous preload. Wait until Phaser registers the font.
+    const boot = game.scene.getScene('Boot');
+    await new Promise<void>(resolve => boot.sys.events.once(Phaser.Scenes.Events.CREATE, () => resolve()));
     await waitForDefaultFont();
     await startRootCommand(new RootCommand(game));
   })();

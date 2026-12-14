@@ -1,0 +1,10 @@
+{
+  "hit": {
+    "target": "enemy",
+    "components": [{ "component_id": "DamageEffect", "params": {} }]
+  },
+  "restore": {
+    "target": "self",
+    "components": [{ "component_id": "HealEffect", "params": { "amount": 12 } }]
+  }
+}

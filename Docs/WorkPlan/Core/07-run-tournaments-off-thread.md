@@ -12,3 +12,16 @@ Keep the overlay responsive during [core §3](../../core.md) simulation. Add a d
 ## Acceptance
 
 Compare worker and direct reports for a fixed seed including event order. Run a forced timeout tournament while animating the overlay. Abort mid-run and confirm zero live workers and no late report.
+
+## Runtime contract
+
+GameCommand owns TournamentSessionKey. A simulation command calls the following inside its lifetime.
+
+```ts
+const session = this.context.get(TournamentSessionKey);
+const report = await this.wait(session.run(input, { signal: this.signal, onProgress }));
+```
+
+The input contains catalog, level, playerSkillIds and attemptSeed. The worker always uses full mode. Main progress counts completed main series against total. Playoff progress counts all completed playoff series across groups and includes the current group's pass. The pass can decrease when moving to another tied group.
+
+Read session.report from subsequent commands. Call session.clear() when returning to setup for retry. A new run also cancels the previous job and clears its report. On exit GameCommand disposes the session and removes its key. Each run terminates its worker after success, failure or cancellation.
