@@ -1,0 +1,31 @@
+---
+description: Always stop local servers after agent starts them
+alwaysApply: true
+---
+
+# Stop local servers after use
+
+When the agent starts any local server for verification or demos (for example `python -m http.server`, Vite, webpack-dev-server, `npx serve`), it must stop that process before ending the turn.
+
+## Required behavior
+
+- Prefer short-lived checks; do not leave servers running in the background after the task is done.
+- After verification, stop the server by killing its process (PID from the shell session or the port owner).
+- If a server was started earlier in the same conversation and is no longer needed, stop it before finishing.
+- Do not assume the user will press Ctrl+C for agent-started background servers.
+
+## Examples
+
+```powershell
+# Start for a check
+python -m http.server 8080
+
+# ... verify endpoints ...
+
+# Always stop before finishing
+Stop-Process -Id <pid> -Force
+# or by port:
+Get-NetTCPConnection -LocalPort 8080 |
+  Select-Object -ExpandProperty OwningProcess -Unique |
+  ForEach-Object { Stop-Process -Id $_ -Force }
+```

@@ -1,0 +1,20 @@
+для управления состоянием используй паттерн стейт машина
+разделяй визуальную часть и логическую модель.
+для юнитов и модели используй компонентный подход для будущей расширяемости
+для игровой логики используй подход ECS например библиотеку miniplex
+для логики как сохранение состояния — используй сервисы
+
+вся логика, навигация и обработка UI — через дерево async-команд от единственного root-команды (см. command_tree_architecture.md); команды общаются только через `CommandContext` и сервисы; ECS — симуляция, которую драйвят команды; Phaser только во View
+
+ИГРОВОЙ ДВИЖОК Phaser
+
+## Тесты и документация
+
+- vitest для чистой логики + ECS-систем + command helpers; `*.test.ts`; tested modules **no Phaser**.
+- `StateRequests`, `PauseService`, `TagDestroyed`, `Event*`, `Request*`, `destroySystem`.
+- `npm run build`, `npm test`; `__commandTree`.
+- `TagDestroyed`; `Event*`; `Request*`; `destroySystem`; **no `world.remove`** (ad-hoc); event cleanup + `destroySystem` last; **no swallow `CommandAbortedError`**.
+- **Default font for ALL labels:** `RoundsBlack` (`Assets/fonts/RoundsBlack.ttf`, `BootScene` `load.font('RoundsBlack','fonts/RoundsBlack.ttf','truetype')`, `FONT_FAMILY`, `gameTextStyle`, `GAME_TEXT_THEME`); `scene.add.text` только через `addGameText`; `waitForDefaultFont` перед `startRootCommand` + `SceneService.show`.
+- **Update `ecs_map.md` same change** every component/system; `Architecture.md`; `command_tree_architecture.md`; `code_rules.md`; `AGENTS.md`.
+- no servers left running; Windows `npm.cmd`; PowerShell no `&&`.
+- `noUnusedLocals`, `noUnusedParameters`, strict.

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+*.log
+
+# Local reference project; never include it in this repository.
+/MadCadCollectorViby/

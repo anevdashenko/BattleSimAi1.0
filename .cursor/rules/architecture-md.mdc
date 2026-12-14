@@ -1,0 +1,14 @@
+---
+description: Read and update Architecture.md for architectural work
+alwaysApply: true
+---
+
+# Architecture.md
+
+- Before architectural, game-logic, ECS, or layering tasks, **read** [`Architecture.md`](Architecture.md) at the repo root.
+- Before any app logic, navigation, screen, dialog or UI-handling task, **read** [`command_tree_architecture.md`](command_tree_architecture.md): all such logic is organized as a tree of async commands from one root.
+- After landing architecture-related changes (new ECS features, layers, pipelines, ownership), **update** `Architecture.md` in the same change.
+- For ECS component/system inventory, update [`ecs_map.md`](ecs_map.md) (not a full dump into Architecture.md).
+- Keep it factual and short; do not duplicate full API docs.
+- Align with high-level notes in [`code_rules.md`](code_rules.md) (command tree, state machine, view/model split, ECS, services).
+- When the command tree pattern itself changes, update [`command_tree_architecture.md`](command_tree_architecture.md) in the same change.

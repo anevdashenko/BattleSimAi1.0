@@ -1,0 +1,68 @@
+---
+description: Command tree — all app logic, navigation and UI handling as async commands from one root
+globs: Source/App/commands/**/*.ts,Source/App/services/**/*.ts,Source/App/view/**/*.ts,Source/App/windows/**/*.ts,Source/App/main.ts,Source/Infrastructure/command/**/*.ts
+alwaysApply: false
+---
+
+# Command tree
+
+Full description: [`command_tree_architecture.md`](command_tree_architecture.md). Read it before adding logic, screens, dialogs or navigation.
+
+## Core rules
+
+- All app-level logic (startup, navigation, screens, button handling, game flow, dialogs) is a **command** extending `Command` from `@Infrastructure/command`.
+- **One tree, one root.** Only `RootCommand` is started from outside: `startRootCommand(...)` in `main.ts`. Never start a second root.
+- **Parent is the factory.** Any other command is created by its parent and started via `this.runChild(new X())` (await result) / `this.tryRunChild(...)` / `this.startChild(new X())` (no wait). A child's `failed` throws `CommandFailedError`; abort is `{ ok: false, reason: 'aborted' }`.
+- Commands are **small** and named by what they do: `<Verb><Object>Command`, one class per file under `Source/App/commands/<feature>/`.
+- Commands **never inspect the tree** (no parent/sibling lookup, no passing command references). Talk through `this.context` and services in it.
+- Long waits only via lifetime-aware helpers: `waitFor`, `wait(promise)`, `nextFrame`, `delay`, `runChild`, `tryRunChild`. No bare `await` of long promises.
+- `this.signal` is the command's lifetime (fires on completed / failed / aborted) — bind background subscriptions to it.
+- Errors propagate: catch in the feature root command; use `tryRunChild` where failure is an expected branch. Never swallow `CommandAbortedError`.
+- Timeout / cancel a child: `runChild(child, { signal })` (e.g. `AbortSignal.timeout(ms)`, an `AbortController` bound to a cancel button).
+- Debug: `__commandTree()` in the dev browser console dumps the live tree; override `debugInfo()` to add state to the dump.
+- Temporary context entries: `context.put(Key, v)` + `addDisposer(() => context.remove(Key))`.
+- Gameplay state lives in ECS components, not in context or command fields.
+
+## UI
+
+- View (`Source/App/view/`) only builds Phaser objects: empty host scenes, `screens/build*Screen(scene)`, `windows/build*Window(scene)`, `ui/` wrappers. No logic, no service calls, no `onClick` handlers with logic.
+- A screen command: `wait(sceneService.show(...))` → `build*Screen(scene)` → put handles in context → `await this.waitFor(r => onButtonClick(button, r))` → react / `runChild` / `navigation.request(...)`.
+- `onButtonClick` returns an unsubscribe; `waitFor` guarantees unsubscription; double-click protection is not needed.
+- Dialog pattern (`Source/App/windows/<dialog>/`, `buildModal` skeleton):
+```typescript
+this.addDisposer(this.context.get(PauseKey).acquire('PauseDialog')); // pause for the lifetime
+const window = buildPauseWindow(scene);                               // scene is a constructor parameter
+this.addDisposer(() => window.modal.destroy());                       // idempotent
+const choice = await this.waitFor<PauseDialogChoice>((resolve) => { /* subscribe to all window buttons */ });
+```
+- Window close with no domain commit is view-local; committing dialog results is a separate command. Pause/resume is `PauseService`, not a command.
+
+```typescript
+// GOOD — command owns the flow
+const scene = await this.wait(this.context.get(SceneServiceKey).show('Game'));
+const screen = buildGameScreen(scene);
+await this.waitFor<void>((resolve) => onButtonClick(screen.backButton, resolve));
+this.context.get(NavigationKey).request('Base');
+
+// BAD — scene orchestrates logic
+createTextButton(this, { label: 'Вернуться', onClick: () => { this.scene.start('Base'); } });
+```
+
+## State machines
+
+- Use `StateCommand<K>` with `states: Record<K, () => Command>` and a `StateRequests<K>` service in context.
+- Switch state by `context.get(RequestsKey).request(key)` from any command; the state command aborts the current child and starts the new one.
+- Requesting the current key restarts the state; several requests per frame — last wins.
+
+## Services
+
+- `Source/App/services/`, stored in context, registered by `RootCommand` (or owning command); know nothing about the tree; do not start commands.
+- `SceneService`, `NavigationService`, `PauseService`. Keys in `Source/App/commands/contextKeys.ts`.
+
+## Adding a command
+
+1. Create `Source/App/commands/<feature>/<Name>Command.ts` extending `Command<TResult>`; implement `protected async execute()`.
+2. New context keys → `Source/App/commands/contextKeys.ts`; new services → `Source/App/services/`, registered by `RootCommand`.
+3. Start it from its parent with `runChild` / `tryRunChild` / `startChild`.
+4. Update the tree diagram in [`command_tree_architecture.md`](command_tree_architecture.md) § 1 when the top-level tree changes.
+5. Update [`command_tree_architecture.md`](command_tree_architecture.md) and [`Architecture.md`](Architecture.md) in the same change when the pattern changes.

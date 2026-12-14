@@ -1,0 +1,125 @@
+---
+description: ECS conventions (miniplex): naming, Tag/Event, TagDestroyed, ecs_map.md
+globs: Source/App/ecs/**/*.ts,Source/App/model/**/*.ts,Source/Infrastructure/ecs/**/*.ts
+alwaysApply: false
+---
+
+# ECS game logic
+
+- Simulation logic lives in ECS (miniplex under `Source/App/ecs/`), not in views. Portable ECS helpers live under `Source/Infrastructure/ecs/` (no App imports).
+- **Data only in components**: plain interfaces/types with no methods.
+- **Logic only in systems**: exported functions that take world/params and mutate component data.
+- **Feature-driven**: colocate related components + systems under `ecs/features/<feature>/`. Do not grow a mega-`components.ts` or a flat `systems/` dump.
+- Do not repeat fields or type definitions already defined in sibling feature files, `Architecture.md`, or `ecs_map.md`.
+- Wire new systems into the existing tick pipeline from the model, not from views.
+- **Document every ECS change** in [`ecs_map.md`](ecs_map.md): feature → components → systems (what each does). Keep it in sync in the same change.
+
+## Naming — function, not role
+
+Component names describe **what the data/behavior does**, not who the entity “is”.
+
+```typescript
+// BAD — entity role / noun dump
+ComponentHero
+ComponentEnemy
+PositionSpeedHealth
+
+// GOOD — functional capability
+ComponentReceiveUserInput
+ComponentVelocity
+ComponentHealth
+```
+
+## One component = one value
+
+Prefer **one scalar / one concern per component**. Compose entities from many small components instead of fat bags.
+
+```typescript
+// BAD
+export interface ComponentMotion {
+  x: number; y: number; speed: number; acceleration: number;
+}
+
+// GOOD
+export interface ComponentPosition { x: number; y: number; }
+export interface ComponentVelocity { x: number; y: number; }
+export interface ComponentAcceleration { x: number; y: number; }
+```
+
+Exception only when a tightly coupled pair is meaningless alone (e.g. `x`/`y` of the same vector in one component).
+
+## Keywords: `Tag` and `Event`
+
+### `Tag` — marker, no payload
+
+A **Tag** component carries **no data**. Its presence alone marks a behavior or state.
+
+```typescript
+export type TagPlayerControlled = true; // or empty record / literal marker
+export type TagDestroyed = true;
+```
+
+Name must start with `Tag` (e.g. `TagDestroyed`, `TagPlayerControlled`).
+
+### `Event` — one frame / one cycle
+
+An **Event** component signals that something happened. It lives for **one tick (frame/cycle)**, then a cleanup system removes it so other systems can react once.
+
+```typescript
+export interface EventDamageApplied { amount: number; }
+// systems read it this tick → eventCleanupSystem removes all Event* at end of pipeline (before or after destroy, per map)
+```
+
+Name must start with `Event` (e.g. `EventCollided`, `EventPickupCollected`).
+
+## Entity deletion — only via `TagDestroyed`
+
+- **Never** call `world.remove` / despawn ad hoc from random systems.
+- To despawn: add **`TagDestroyed`** to the entity.
+- A dedicated **destroy system runs last** in the frame pipeline: if `TagDestroyed` is present, remove the entity.
+- Order: normal systems → event consumers → event cleanup → **`destroySystem` (last)**.
+
+```typescript
+// BAD
+world.remove(entity);
+
+// GOOD
+world.addComponent(entity, 'TagDestroyed', true);
+// destroySystem (end of frame) removes the entity
+```
+
+## Data vs logic
+
+```typescript
+// BAD — logic on data
+type Motion = { speed: number; tick(dt: number): void };
+
+// GOOD — data in component, logic in system
+export interface ComponentVelocity { x: number; y: number; }
+export function velocitySystem(params: VelocitySystemParams): void { /* mutate */ }
+```
+
+## Game data lives on entity components
+
+All **gameplay-relevant state** belongs on **components attached to entities** in the ECS world — not in ad-hoc maps, services, views, or parallel “god” objects that duplicate or own the same facts.
+
+- Score, HP, inventory, cooldowns, spawns, timers, flags, session progress that affects simulation — **component fields on the right entities**.
+- Prefer plain values on components. When a value is a large/shared object that already exists as a model (config blob, shared resource, object handle, etc.), put a **reference to that model on a component** — the component is still the source of “who has this” for systems.
+
+```typescript
+// BAD — gameplay state outside ECS
+class GameSession {
+  playerHp = 100;
+  score = 0;
+  enemies = new Map<string, EnemyState>();
+}
+
+// GOOD — scalars on components
+export interface ComponentHealth { current: number; max: number; }
+export interface ComponentScore { value: number; }
+
+// GOOD — component holds a ref to an existing model when needed
+export interface ComponentLevelConfigRef { config: LevelMapSpawnConfig; }
+```
+
+Do not keep a second source of truth beside the world: systems read/write components; anything that must be queried for gameplay should be findable via entities + components.
