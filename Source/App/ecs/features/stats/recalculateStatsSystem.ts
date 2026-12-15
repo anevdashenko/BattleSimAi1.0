@@ -1,6 +1,6 @@
 import { emitCombat } from '@App/ecs/features/round/events';
 import type { GameWorld } from '@App/ecs/world';
-import { calculateStats } from '@App/ecs/features/stats/calculateStats';
+import { calculateStats, clampStats } from '@App/ecs/features/stats/calculateStats';
 import type { ComponentStatModifier } from '@App/ecs/features/stats/components';
 
 export function recalculateStatsSystem(world: GameWorld): void {
@@ -41,6 +41,7 @@ export function recalculateStatsSystem(world: GameWorld): void {
   }
 
   for (const entity of units) {
-    entity.ComponentCurrentStats = calculateStats(entity.ComponentBaseStats, targets.get(entity.ComponentEntityId.id)!);
+    const modifiers = targets.get(entity.ComponentEntityId.id)!;
+    entity.ComponentCurrentStats = clampStats(calculateStats(entity.ComponentBaseStats, modifiers));
   }
 }

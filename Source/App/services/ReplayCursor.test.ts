@@ -4,8 +4,9 @@ import { ReplayCursor, type ReplayRound } from '@App/services/ReplayCursor';
 const baseStats = {
   DamageMin: 5, DamageMax: 5, CritChance: 1, CritMultiplier: 3,
   BonusDamage: 0, DamageMultiplier: 1, LifestealPercent: 0,
+  MaxHealth: 10, BonusHealth: 0, HealthPercent: 0,
   BleedChance: 1, BleedPercent: 0.3, BleedDurationTicks: 30, BleedIntervalTicks: 5,
-  ShieldMax: 0, ShieldRegenPerTick: 0, ShieldRechargeTicks: 0,
+  ShieldMax: 0, ShieldRegenPerTick: 0, ShieldRechargeTicks: 0, CooldownMultiplier: 1,
 };
 const unit = { hp: 10, maxHp: 10, baseStats, skillIds: ['strike'], effects: [] };
 const hit = {

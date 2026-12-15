@@ -22,11 +22,38 @@ function describeSkill(id: string, catalog: Catalog) {
       parts.push('Attacks inflict bleeding for ' + seconds(catalog.game.unit.base_stats.BleedDurationTicks) + 's.');
     }
     if (component.key === 'ComponentStatModifier') {
-      const stats = component.params.modifiers;
-      if (stats.LifestealPercent) parts.push('Heal for ' + stats.LifestealPercent * 100 + '% of damage dealt.');
-      if (stats.ShieldMax) parts.push('Absorb up to ' + stats.ShieldMax + ' damage.');
-      if (stats.ShieldRechargeTicks) parts.push('Recharge after ' + seconds(stats.ShieldRechargeTicks) + 's without damage.');
-      if (!parts.length) parts.push(...Object.entries(stats).map(([name, value]) => name + ' ' + value));
+      const values = component.params.modifiers;
+      const op = component.params.operation;
+      const signed = (v: number) => (v > 0 ? '+' : '') + v;
+      const factor = (v: number) => (op === 'Multiplicative' ? '×' + v : signed(v));
+      const percent = (v: number) => (op === 'Multiplicative' ? '×' + v : signed(v * 100) + '%');
+      if (values.DamageMin !== undefined || values.DamageMax !== undefined) {
+        parts.push(op === 'Multiplicative'
+          ? 'Attack range ×' + values.DamageMin + '.'
+          : 'Attack range ' + signed(values.DamageMin ?? 0) + ' to ' + signed(values.DamageMax ?? 0) + '.');
+      }
+      if (values.BonusDamage) parts.push('Attack damage ' + signed(values.BonusDamage) + '.');
+      if (values.DamageMultiplier) parts.push('All damage ' + factor(values.DamageMultiplier) + '.');
+      if (values.CritChance) parts.push('Crit chance ' + percent(values.CritChance) + '.');
+      if (values.CritMultiplier) parts.push('Crit multiplier ' + factor(values.CritMultiplier) + '.');
+      if (values.LifestealPercent) parts.push('Heal for ' + values.LifestealPercent * 100 + '% of damage dealt.');
+      if (values.BleedPercent) parts.push('Bleed damage ' + percent(values.BleedPercent) + '.');
+      if (values.BleedDurationTicks) parts.push('Bleeding duration ' + signed(seconds(values.BleedDurationTicks)) + 's.');
+      if (values.BleedIntervalTicks) {
+        parts.push('Bleed interval ' + (op === 'Multiplicative' ? '×' + values.BleedIntervalTicks : signed(values.BleedIntervalTicks) + ' ticks') + '.');
+      }
+      if (values.MaxHealth) parts.push(signed(values.MaxHealth) + ' base maximum HP.');
+      if (values.BonusHealth) parts.push(signed(values.BonusHealth) + ' maximum HP.');
+      if (values.HealthPercent) parts.push(signed(values.HealthPercent * 100) + '% maximum HP.');
+      if (values.ShieldMax) parts.push('Absorb up to ' + values.ShieldMax + ' damage.');
+      if (values.ShieldRegenPerTick) parts.push('Shield regen ' + signed(values.ShieldRegenPerTick) + ' per tick.');
+      if (values.ShieldRechargeTicks) parts.push('Recharge after ' + seconds(values.ShieldRechargeTicks) + 's without damage.');
+      if (values.CooldownMultiplier) {
+        parts.push(op === 'Multiplicative'
+          ? 'Skills ready ' + Math.round((1 - values.CooldownMultiplier) * 100) + '% faster.'
+          : 'Cooldown ' + factor(values.CooldownMultiplier) + '.');
+      }
+      if (!parts.length) parts.push(...Object.entries(values).map(([name, value]) => name + ' ' + value));
     }
   }
   return parts.join(' ');

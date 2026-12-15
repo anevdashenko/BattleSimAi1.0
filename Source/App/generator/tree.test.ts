@@ -11,7 +11,9 @@ import { selectOpponents } from '@App/generator/opponents';
 const parsed = readCatalog({ game, effects, skills });
 if (!parsed.ok) throw new Error('Invalid catalog');
 const catalog = parsed.value;
-const ids = Object.keys(skills);
+// Layout capacity (radius 238, gap 168) fits about nine nodes, so the reproduction
+// checks run on a fixed prefix instead of the whole catalog.
+const ids = Object.keys(skills).slice(0, 6);
 const draft = { id: 1, participants: 10, points: 2, root: 'strike' as const,
   nodes: ['strike', 'mend', 'bleed', 'drain'].map((id, i) => ({ id, x: i * 180, y: 0 })),
   edges: [['strike', 'mend'], ['strike', 'bleed'], ['mend', 'drain'], ['bleed', 'drain']] };

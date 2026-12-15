@@ -9,13 +9,17 @@
       "DamageMax": 12,
       "CritChance": 0.15,
       "CritMultiplier": 1.5,
+      "MaxHealth": 100,
+      "BonusHealth": 0,
+      "HealthPercent": 0,
       "BleedChance": 1,
       "BleedPercent": 0.3,
       "BleedDurationTicks": 30,
       "BleedIntervalTicks": 5,
       "ShieldMax": 0,
       "ShieldRegenPerTick": 0,
-      "ShieldRechargeTicks": 0
+      "ShieldRechargeTicks": 0,
+      "CooldownMultiplier": 1
     }
   }
 }

@@ -85,8 +85,9 @@
 
 ### Системы раунда
 
-- `stats/recalculateStatsSystem` группирует модификаторы по цели и сортирует по ID. Общая с валидатором функция `calculateStats` применяет прибавки перед множителями и округляет границы урона внутрь. Последнее применение помечает временный модификатор `TagDestroyed`.
-- `skills/cooldownSystem` обновляет таймеры, обнуляет готовые и выставляет `EventActivated`.
+- `stats/recalculateStatsSystem` группирует модификаторы по цели и сортирует по ID. Общая с валидатором функция `calculateStats` применяет прибавки перед множителями и округляет границы урона внутрь; результат в тике проходит через `clampStats` (шансы 0..1, полы неотрицательных статов, `BleedIntervalTicks` ≥ 1, `CritMultiplier` ≥ 1, `MaxHealth` ≥ 1, `CooldownMultiplier` ≥ 0.1, `DamageMin ≤ DamageMax`) — валидатор сборки клампов не применяет, чтобы невозможные сборки оставались отклонёнными. Последнее применение помечает временный модификатор `TagDestroyed`.
+- `vitals/maxHealthSystem` каждый тик пересчитывает потолок HP по формуле `(MaxHealth + BonusHealth) × (1 + HealthPercent)` (минимум 1) и пишет в `ComponentMaxHealth`. Рост добавляет дельту к `ComponentHealth` (юнит добирает новый запас), падение клампит текущее HP вниз. Стат `MaxHealth` в `base_stats` опционален: `gameSchema` подставляет `unit.max_hp`, пока тот не задан явно.
+- `skills/cooldownSystem` обновляет таймеры, обнуляет готовые и выставляет `EventActivated`. Лимит кулдауна считается каждый тик как `max(1, ceil(ticks × CooldownMultiplier))` из текущих статов владельца (`ComponentParentId`); базовые `ComponentCooldown.ticks` не меняются.
 - `shield/shieldSystem` создаёт `ComponentShield` из стата `ShieldMax`, регенерирует до лимита, пока не висит `ComponentShieldRecharge`, и двигает таймер перезарядки до снятия компонента.
 - `bleed/bleedSystem` продвигает живые `ComponentDamageOverTime` и каждые `BleedIntervalTicks` спавнит DoT-удар с предзаписанным `ComponentConfirmedDamage` (без броска RNG) и `TagDamageOverTime`; по истечении `BleedDurationTicks` экземпляр получает `TagDestroyed`.
 - `effects/instantiateEffectsSystem` сортирует активации по ID участника и навыка, создаёт эффекты навыка и затем юнита с сохранением повторов, снимает сигнал. Цель определяется правилом self или enemy.

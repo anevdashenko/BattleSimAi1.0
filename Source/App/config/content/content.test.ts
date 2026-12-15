@@ -62,6 +62,38 @@ describe('content contracts', () => {
     expect(readCatalog({ ...data, skills: { bad } }).ok).toBe(false);
   });
 
+  it('ships every passive from the balance tables with the documented totals', () => {
+    const tableA = ['iron_will', 'keen_edge', 'mighty', 'sharp_eye', 'executioner',
+      'siphon', 'fury', 'rending', 'deep_wound', 'bastion', 'haste'];
+    const tableB = ['berserk', 'assassin', 'heavy_hands', 'bloodletter', 'bulwark',
+      'vampiric_pact', 'venom', 'juggernaut', 'glass_cannon', 'frenzy'];
+    for (const id of [...tableA, ...tableB]) expect(catalog.skills[id], id).toBeDefined();
+    expect(effectiveStats(['iron_will'], catalog)).toMatchObject({ success: true, data: { MaxHealth: 115 } });
+    expect(effectiveStats(['keen_edge'], catalog)).toMatchObject({ success: true, data: { DamageMin: 9, DamageMax: 14 } });
+    expect(effectiveStats(['berserk'], catalog)).toMatchObject({
+      success: true, data: { DamageMultiplier: 1.2, BleedPercent: 0.15 },
+    });
+    expect(effectiveStats(['heavy_hands'], catalog)).toMatchObject({
+      success: true, data: { DamageMin: 12, DamageMax: 16, BleedIntervalTicks: 10 },
+    });
+    const venom = effectiveStats(['venom'], catalog);
+    expect(venom.success).toBe(true);
+    if (venom.success) {
+      expect(venom.data.BleedPercent).toBeCloseTo(0.45);
+      expect(venom.data.BleedDurationTicks).toBe(20);
+    }
+    expect(effectiveStats(['glass_cannon'], catalog)).toMatchObject({
+      success: true, data: { BonusDamage: 6, MaxHealth: 75 },
+    });
+    expect(effectiveStats(['haste'], catalog)).toMatchObject({ success: true, data: { CooldownMultiplier: 0.9 } });
+    const assassin = effectiveStats(['assassin'], catalog);
+    expect(assassin.success).toBe(true);
+    if (assassin.success) {
+      expect(assassin.data.CritChance).toBeCloseTo(0.24);
+      expect(assassin.data.CritMultiplier).toBeCloseTo(1.125);
+    }
+  });
+
   it('rejects invalid manifest and pool entries', () => {
     for (const ids of [[1, 1], [0], [1.5], ['1']]) expect(readIndex(ids).ok).toBe(false);
     for (const entry of [level.nodes[0], { id: 'missing', x: 0, y: 0 }, { id: 'mend', x: 1, y: 2 }]) {

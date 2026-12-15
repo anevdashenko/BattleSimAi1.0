@@ -28,5 +28,122 @@
         "params": { "modifiers": { "ShieldMax": 40, "ShieldRegenPerTick": 1, "ShieldRechargeTicks": 50 } }
       }
     ]
+  },
+  "iron_will": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "MaxHealth": 15 } } }
+    ]
+  },
+  "keen_edge": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "DamageMin": 1, "DamageMax": 2 } } }
+    ]
+  },
+  "mighty": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "BonusDamage": 2 } } }
+    ]
+  },
+  "sharp_eye": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "CritChance": 0.05 } } }
+    ]
+  },
+  "executioner": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "CritMultiplier": 0.3 } } }
+    ]
+  },
+  "siphon": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "LifestealPercent": 0.1 } } }
+    ]
+  },
+  "fury": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "operation": "Multiplicative", "modifiers": { "DamageMultiplier": 1.1 } } }
+    ]
+  },
+  "rending": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "BleedPercent": 0.1 } } }
+    ]
+  },
+  "deep_wound": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "BleedDurationTicks": 10 } } }
+    ]
+  },
+  "bastion": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "ShieldMax": 30, "ShieldRegenPerTick": 1 } } }
+    ]
+  },
+  "haste": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "operation": "Multiplicative", "modifiers": { "CooldownMultiplier": 0.9 } } }
+    ]
+  },
+  "berserk": {
+    "components": [
+      {
+        "component_id": "StatModifier",
+        "params": { "operation": "Multiplicative", "modifiers": { "DamageMultiplier": 1.2, "BleedPercent": 0.5 } }
+      }
+    ]
+  },
+  "assassin": {
+    "components": [
+      {
+        "component_id": "StatModifier",
+        "params": { "operation": "Multiplicative", "modifiers": { "CritChance": 1.6, "CritMultiplier": 0.75 } }
+      }
+    ]
+  },
+  "heavy_hands": {
+    "components": [
+      {
+        "component_id": "StatModifier",
+        "params": { "operation": "Multiplicative", "modifiers": { "DamageMin": 1.4, "DamageMax": 1.4, "BleedIntervalTicks": 2 } }
+      }
+    ]
+  },
+  "bloodletter": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "BleedPercent": 0.2, "DamageMin": -2, "DamageMax": -2 } } }
+    ]
+  },
+  "bulwark": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "ShieldMax": 50, "DamageMin": -3, "DamageMax": -3 } } }
+    ]
+  },
+  "vampiric_pact": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "LifestealPercent": 0.2, "CritMultiplier": -0.3 } } }
+    ]
+  },
+  "venom": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "BleedPercent": 0.15, "BleedDurationTicks": -10 } } }
+    ]
+  },
+  "juggernaut": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "MaxHealth": 30, "DamageMin": -3, "DamageMax": -3 } } }
+    ]
+  },
+  "glass_cannon": {
+    "components": [
+      { "component_id": "StatModifier", "params": { "modifiers": { "BonusDamage": 6, "MaxHealth": -25 } } }
+    ]
+  },
+  "frenzy": {
+    "components": [
+      {
+        "component_id": "StatModifier",
+        "params": { "operation": "Multiplicative", "modifiers": { "CooldownMultiplier": 0.85, "DamageMultiplier": 0.9 } }
+      }
+    ]
   }
 }

@@ -4,6 +4,7 @@ import { roundOutcomeSystem } from '@App/ecs/features/round/roundOutcomeSystem';
 import type { Catalog } from '@App/config/content/catalog';
 import type { Rng } from '@Infrastructure/random/rng';
 import { recalculateStatsSystem } from '@App/ecs/features/stats/recalculateStatsSystem';
+import { maxHealthSystem } from '@App/ecs/features/vitals/maxHealthSystem';
 import { cooldownSystem } from '@App/ecs/features/skills/cooldownSystem';
 import { instantiateEffectsSystem } from '@App/ecs/features/effects/instantiateEffectsSystem';
 import { bleedSystem } from '@App/ecs/features/bleed/bleedSystem';
@@ -45,6 +46,7 @@ export function scheduleCombat(world: GameWorld, catalog: Catalog): void {
   if (clock.ComponentTick >= clock.ComponentTickLimit) throw new Error('Round tick limit reached');
   clock.ComponentTick++;
   recalculateStatsSystem(world);
+  maxHealthSystem(world);
   cooldownSystem(world);
   shieldSystem(world);
   bleedSystem(world);

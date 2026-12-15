@@ -35,6 +35,10 @@ export const stats = z.object({
   BonusDamage: z.number().finite().default(0),
   DamageMultiplier: z.number().finite().nonnegative().default(1),
   LifestealPercent: z.number().finite().nonnegative().default(0),
+  // Optional in JSON: gameSchema seeds it from unit.max_hp when omitted.
+  MaxHealth: positive.optional(),
+  BonusHealth: z.number().finite().default(0),
+  HealthPercent: z.number().finite().default(0),
   BleedChance: z.number().min(0).max(1).default(1),
   BleedPercent: z.number().finite().nonnegative().default(0.3),
   BleedDurationTicks: natural.default(30),
@@ -42,6 +46,7 @@ export const stats = z.object({
   ShieldMax: z.number().finite().nonnegative().default(0),
   ShieldRegenPerTick: z.number().finite().nonnegative().default(0),
   ShieldRechargeTicks: natural.default(0),
+  CooldownMultiplier: z.number().finite().positive().default(1),
 }).strict().superRefine((s, ctx) => {
   if (s.DamageMin > s.DamageMax) issue(ctx, ['DamageMax'], 'Empty integer damage range');
 });
@@ -54,7 +59,10 @@ export const gameSchema = z.object({
     max_hp: positive,
     base_stats: stats,
     effects: z.array(identifier).default([]),
-  }).strict(),
+  }).strict().transform(unit => ({
+    ...unit,
+    base_stats: { ...unit.base_stats, MaxHealth: unit.base_stats.MaxHealth ?? unit.max_hp },
+  })),
 }).strict();
 
 export const modifier = z.object({
