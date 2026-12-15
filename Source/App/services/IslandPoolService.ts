@@ -1,4 +1,4 @@
-import { validateLoadout } from '@App/config/content/levels';
+import { builds as enumerateBuilds, validateLoadout } from '@App/config/content/levels';
 import { estimateIslandWork, islandDefaults, type GenerationMetrics, type IslandInput } from '@App/generator/island';
 import { collectCandidates, selectOpponents, type Finalist, type GenerationResult } from '@App/generator/opponents';
 import { genomeKey } from '@App/generator/population';
@@ -100,13 +100,13 @@ export class IslandPoolService {
       const post = (message: IslandRequest) => {
         if (!settled) workers[message.islandId].postMessage(message);
       };
-      const select = (key: string) => finish(selectOpponents(input, pools, candidates!, key));
+      const select = (keys: string[]) => finish(selectOpponents(input, candidates!, keys));
       const receive = (id: number, reply: IslandReply) => {
         if (settled || (Number.isSafeInteger(reply?.jobId) && reply.jobId !== jobId)) return;
         if (reply?.jobId !== jobId || reply.islandId !== id) throw new Error('Invalid island reply');
         if (reply.type === 'failure') throw new Error('Island ' + id + ': ' + reply.reason +
           (reply.matchId ? ' (' + reply.matchId + ')' : ''));
-        if (reply.type === 'winner' && id === 0 && candidates) return select(reply.key);
+        if (reply.type === 'ranking' && id === 0 && candidates) return select(reply.keys);
         if (reply.type !== 'progress' || waiting.has(id)) throw new Error('Unexpected island reply');
         checkProgress(reply, input, (latest.get(id)?.generation ?? 0) + 1, size, migrantCount);
         const progress = { ...reply.metrics, jobId };
@@ -126,13 +126,12 @@ export class IslandPoolService {
         }
         pools.push(...batch);
         candidates = collectCandidates(pools);
-        const requested = input.draft.participants - 1;
-        if (candidates.size < requested) return finish({
-          type: 'shortage', requested, available: candidates.size,
-          suggestion: 'Increase the population size or add more available skills.',
-        });
+        for (const skillIds of enumerateBuilds(input.draft, input.catalog)) {
+          const key = genomeKey(skillIds);
+          if (!candidates.has(key)) candidates.set(key, { key, skillIds, origins: [] });
+        }
         const builds = [...candidates.values()].map(item => item.skillIds);
-        if (builds.length === 1) return select(genomeKey(builds[0]));
+        if (builds.length === 1) return select([genomeKey(builds[0])]);
         post({ type: 'compare', jobId, islandId: 0, builds, seed: hashString(masterSeed + ':boss') });
       };
       this.cancel = abort;

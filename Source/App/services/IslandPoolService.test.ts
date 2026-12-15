@@ -10,7 +10,7 @@ const passive = { components: [{ component_id: 'StatModifier', params: { modifie
 const catalog = readCatalog({
   game: { max_ticks: 1, tick_ms: 100, unit: { max_hp: 10, base_stats: { DamageMin: 10, DamageMax: 10 } } },
   skills: {
-    a: passive, b: passive, c: passive, d: passive, e: passive,
+    strike: passive, a: passive, b: passive, c: passive, d: passive, e: passive,
     hit: { components: [
       { component_id: 'Cooldown', params: { ms: 100 } },
       { component_id: 'Effects', params: { ids: ['hit'] } },
@@ -19,8 +19,10 @@ const catalog = readCatalog({
   effects: { hit: { target: 'enemy', components: [{ component_id: 'DamageEffect', params: {} }] } },
 });
 if (!catalog.ok) throw new Error(JSON.stringify(catalog.issues));
-const pool = Object.keys(catalog.value.skills).map(skill_id => ({ skill_id, cost: 1 }));
-const draft = { id: 3, participants: 3, budget: 1, best_of: 1, pool };
+const skills = Object.keys(catalog.value.skills);
+const nodes = skills.map((id, x) => ({ id, x, y: 0 }));
+const draft = { id: 3, participants: 3, points: 1, best_of: 1, root: 'strike' as const, nodes,
+  edges: skills.slice(1).map(id => ['strike', id]) };
 const input: PoolInput = {
   draft, catalog: catalog.value, islands: 3, generations: 3, populationSize: 4, masterSeed: 98, migrationRate: 0.5,
 };
@@ -81,8 +83,8 @@ describe('island coordination', () => {
       const comparison = workers[0].requests.at(-1)!;
       if (comparison.type !== 'compare' || result.type !== 'success') throw new Error('Expected comparison');
       expect(new Set(comparison.builds.map(genomeKey)).size).toBe(comparison.builds.length);
-      expect(comparison.builds).toContainEqual(['hit']);
-      expect(result.level.opponents[0]).toEqual(['hit']);
+      expect(comparison.builds).toContainEqual(['strike', 'hit']);
+      expect(result.level.opponents[0]).toEqual(['strike', 'hit']);
       expect(result.level).toEqual({ ...draft, opponents: result.selected.map(s => s.skillIds) });
       return result;
     }
@@ -91,7 +93,7 @@ describe('island coordination', () => {
 
   it.each([[1, 1], [3, 0], [3, 0.01]])('runs %i islands at rate %f without barriers', async (islands, migrationRate) => {
     const { service, workers, flush } = setup();
-    const task = service.run({ ...input, islands, migrationRate, draft: { ...draft, participants: 2, pool: [pool[0]] } });
+    const task = service.run({ ...input, islands, migrationRate, draft: { ...draft, participants: 2, nodes: nodes.slice(0, 1), edges: [] } });
     expect(workers[0].replies).toHaveLength(3);
     flush();
     const result = await task;
@@ -103,13 +105,12 @@ describe('island coordination', () => {
     }
   });
 
-  it('returns counts without a partial level on shortage', async () => {
+  it('repeats only after exhausting the legal builds', async () => {
     const { service, workers, flush } = setup();
-    const task = service.run({ ...input, draft: { ...draft, pool: [pool[0]] } });
+    const task = service.run({ ...input, draft: { ...draft, nodes: nodes.slice(0, 1), edges: [] } });
     flush();
     const result = await task;
-    expect(result).toMatchObject({ type: 'shortage', requested: 2, available: 1 });
-    expect(result).not.toHaveProperty('level');
+    expect(result).toMatchObject({ type: 'success', level: { opponents: [['strike'], ['strike']] } });
     workers.forEach(w => expect(w.terminate).toHaveBeenCalledOnce());
   });
 
@@ -144,7 +145,7 @@ describe('island coordination', () => {
     const { service, workers, flush } = setup();
     const first = service.run({ ...input, generations: 1 });
     workers.forEach(worker => worker.deliver());
-    expect(workers[0].replies[0].type).toBe('winner');
+    expect(workers[0].replies[0].type).toBe('ranking');
     const second = service.run({ ...input, generations: 1 });
     await expect(first).rejects.toMatchObject({ name: 'AbortError' });
     flush();
@@ -181,18 +182,18 @@ describe('island coordination', () => {
   });
 
   it('protects the elite, replaces duplicates first and skips invalid or repeated migrants', () => {
-    const children = [['a'], ['a'], ['b'], ['c']];
-    replaceChildren(input, children, [0, 0, 6, 2], [['a'], ['b', 'c'], ['unknown'], ['d'], ['d'], ['e']]);
-    expect(children).toEqual([['a'], ['d'], ['e'], ['c']]);
+    const children = [['strike', 'a'], ['strike', 'a'], ['strike', 'b'], ['strike', 'c']];
+    replaceChildren(input, children, [0, 0, 6, 2], [['strike', 'a'], ['b', 'c'], ['unknown'], ['strike', 'd'], ['strike', 'd'], ['strike', 'e']]);
+    expect(children).toEqual([['strike', 'a'], ['strike', 'd'], ['strike', 'e'], ['strike', 'c']]);
   });
 
-  it('cycles islands, skips exhausted pools and retains all origins', () => {
+  it('uses the final ranking and retains all origins', () => {
     const pools = [['a', 'b', 'c', 'd'], ['a', 'e'], ['a']].map((ids, islandId) =>
-      ids.map((id, i) => ({ islandId, rank: i + 1, winRate: 0, key: genomeKey([id]), skillIds: [id] })));
+      ids.map((id, i) => ({ islandId, rank: i + 1, winRate: 0, key: genomeKey(['strike', id]), skillIds: ['strike', id] })));
     const result = selectOpponents({ ...input, draft: { ...draft, participants: 6 } },
-      pools, collectCandidates(pools), genomeKey(['a']));
+      collectCandidates(pools), ['a', 'b', 'e', 'c', 'd'].map(id => genomeKey(['strike', id])));
     if (result.type !== 'success') throw new Error('Expected full selection');
-    expect(result.level.opponents).toEqual([['a'], ['b'], ['e'], ['c'], ['d']]);
+    expect(result.level.opponents).toEqual([['strike', 'a'], ['strike', 'b'], ['strike', 'e'], ['strike', 'c'], ['strike', 'd']]);
     expect(result.selected[0].origins).toHaveLength(3);
   });
 });

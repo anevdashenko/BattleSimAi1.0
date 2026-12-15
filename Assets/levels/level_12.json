@@ -1,24 +1,31 @@
 {
   "id": 12,
   "participants": 10,
-  "budget": 120,
+  "points": 3,
   "best_of": 7,
-  "pool": [
-    {"skill_id": "strike", "cost": 60},
-    {"skill_id": "mend", "cost": 35},
-    {"skill_id": "drain", "cost": 25},
-    {"skill_id": "bleed", "cost": 25},
-    {"skill_id": "energy_shield", "cost": 45}
+  "root": "strike",
+  "nodes": [
+    {"id": "strike", "x": 0, "y": 0},
+    {"id": "drain", "x": 138, "y": -111},
+    {"id": "mend", "x": -185, "y": 140},
+    {"id": "bleed", "x": 45, "y": 165},
+    {"id": "energy_shield", "x": -25, "y": -177}
+  ],
+  "edges": [
+    ["strike", "bleed"],
+    ["strike", "energy_shield"],
+    ["strike", "mend"],
+    ["drain", "bleed"]
   ],
   "opponents": [
-    ["strike", "mend"],
-    ["strike", "drain", "bleed"],
-    ["strike", "mend", "drain"],
+    ["strike", "mend", "bleed", "energy_shield"],
+    ["strike", "bleed", "drain", "energy_shield"],
+    ["strike", "mend", "bleed", "drain"],
+    ["strike", "bleed", "energy_shield"],
+    ["strike", "mend", "bleed"],
+    ["strike", "bleed", "drain"],
+    ["strike", "mend", "energy_shield"],
     ["strike", "bleed"],
-    ["strike", "mend"],
-    ["strike", "energy_shield"],
-    ["strike", "mend", "drain"],
-    ["strike", "mend"],
-    ["strike", "drain"]
+    ["strike", "energy_shield"]
   ]
 }

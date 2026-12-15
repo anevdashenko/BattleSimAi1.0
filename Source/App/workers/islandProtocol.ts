@@ -10,6 +10,6 @@ export type IslandRequest = Envelope & (
 );
 export type IslandReply = Envelope & (
   | { type: 'progress'; metrics: GenerationMetrics; finalists: Finalist[] }
-  | { type: 'winner'; key: string }
+  | { type: 'ranking'; keys: string[] }
   | { type: 'failure'; reason: string; matchId?: string }
 );

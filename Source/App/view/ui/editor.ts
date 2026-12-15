@@ -33,25 +33,24 @@ export function buildEditor(scene: Phaser.Scene, names: string[], skills: string
   const field = (x: number, y: number, width: number) => ({
     button: ui.buttonInList(x, y, width, ''), error: ui.text(x, y + 45, '', 16, '#ff978b'), y,
   });
-  ui.card(0, 382);
+  const top = Math.ceil(names.length / 3) * 125;
+  ui.card(0, top);
   const fields = names.map((name, i) => {
     const x = 113 + 217 * (i % 3);
     const y = 65 + Math.floor(i / 3) * 125;
     ui.text(x, y - 45, name, 20);
     return field(x, y, 196);
   });
-  ui.text(136, 415, 'Skill pool', 24, '#ffe29a');
-  ui.text(532, 415, 'Coin cost', 22, '#ffe29a');
-  const rows = skills.map((skill, i) => {
-    const y = 467 + i * 87;
-    const toggle = ui.buttonInList(203, y, 380, skill);
-    return { toggle, cost: field(532, y, 196) };
-  });
-  ui.area.setContentHeight(437 + skills.length * 87);
+  ui.text(330, top + 32, 'Skill pool', 24, '#ffe29a');
+  const rows = skills.map((skill, i) => ({
+    toggle: ui.buttonInList(330, top + 92 + i * 87, 600, skill),
+  }));
+  ui.area.setContentHeight(top + 62 + skills.length * 87);
   const note = ui.label(360, 1040, '', 21, '#ffdb95').setWordWrapWidth(646).setAlign('center');
   const estimate = ui.label(360, 1114, '', 24, '#b7dcff');
-  const generate = ui.button(360, 1200, 'Generate', 646, 0x128269);
-  return { ...ui, fields, rows, note, estimate, generate };
+  const generate = ui.button(192, 1200, 'Generate tree', 318, 0x128269);
+  const review = ui.button(528, 1200, 'View tree', 318);
+  return { ...ui, fields, rows, note, estimate, generate, review };
 }
 
 export function buildPreview(scene: Phaser.Scene, rows: { title: string; details: string }[]) {

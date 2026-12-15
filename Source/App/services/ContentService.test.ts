@@ -4,7 +4,8 @@ import skills from '../../../Assets/configs/skills.json';
 import effects from '../../../Assets/configs/effects.json';
 import ids from '../../../Assets/levels/index.json';
 import { readCatalog } from '@App/config/content/catalog';
-import { readLevel } from '@App/config/content/levels';
+import { genomeKey } from '@App/generator/population';
+import { builds, readLevel } from '@App/config/content/levels';
 import { ContentService } from '@App/services/ContentService';
 
 const levels = import.meta.glob('../../../Assets/levels/level_*.json', { eager: true, import: 'default' });
@@ -16,7 +17,17 @@ it('validates every shipped level against the catalog and manifest', () => {
   if (!catalog.ok) throw new Error(JSON.stringify(catalog.issues));
   for (const id of ids) {
     const raw = levels[`../../../Assets/levels/level_${id}.json`];
-    expect(readLevel(raw, catalog.value, id)).toMatchObject({ ok: true });
+    const result = readLevel(raw, catalog.value, id);
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    const level = result.value;
+    const legal = builds(level, catalog.value);
+    const firstPass = level.opponents.slice(0, legal.length);
+    expect(new Set(firstPass.map(genomeKey)).size).toBe(firstPass.length);
+    expect(firstPass.map(ids => ids.length)).toEqual(
+      legal.map(ids => ids.length).sort((a, b) => b - a).slice(0, firstPass.length));
+    for (const [i, opponent] of level.opponents.entries()) {
+      expect(genomeKey(opponent)).toBe(genomeKey(firstPass[i % firstPass.length]));
+    }
   }
 });
 

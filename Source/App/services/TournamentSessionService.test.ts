@@ -10,8 +10,8 @@ function fixture() {
   const catalog = readCatalog({
     game: { max_ticks: 2, tick_ms: 100, unit: { max_hp: 100, base_stats: { DamageMin: 5, DamageMax: 10 } } },
     skills: {
-      passive: { components: [{ component_id: 'StatModifier', params: { modifiers: { BonusDamage: 1 } } }] },
-      strike: { components: [
+      strike: { components: [{ component_id: 'StatModifier', params: { modifiers: { BonusDamage: 1 } } }] },
+      attack: { components: [
         { component_id: 'Cooldown', params: { ms: 100 } },
         { component_id: 'Effects', params: { ids: ['hit'] } },
       ] },
@@ -20,12 +20,12 @@ function fixture() {
   });
   if (!catalog.ok) throw new Error(JSON.stringify(catalog.issues));
   const level = readLevel({
-    id: 1, participants: 3, best_of: 1, budget: 1,
-    pool: [{ skill_id: 'passive', cost: 1 }, { skill_id: 'strike', cost: 1 }],
-    opponents: [['passive'], ['passive']],
+    id: 1, participants: 3, best_of: 1, points: 1,
+    root: 'strike', nodes: [{ id: 'strike', x: 0, y: 0 }, { id: 'attack', x: 1, y: 0 }], edges: [['strike', 'attack']],
+    opponents: [['strike'], ['strike']],
   }, catalog.value, 1);
   if (!level.ok) throw new Error(JSON.stringify(level.issues));
-  return { catalog: catalog.value, level: level.value, playerSkillIds: ['strike'], attemptSeed: 42 };
+  return { catalog: catalog.value, level: level.value, playerSkillIds: ['strike', 'attack'], attemptSeed: 42 };
 }
 
 class FakeWorker extends EventTarget {

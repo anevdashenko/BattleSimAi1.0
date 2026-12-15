@@ -11,11 +11,11 @@
 | Component | Purpose |
 |---|---|
 | `TagLoadoutLocked` | Запрещает правки после успешного Start |
-| `RequestEquip`, `RequestUnequip` | Добавить навык в конец сборки или снять по ID |
+| `RequestEquip`, `RequestUnequip` | Изучить соседа за очко или вернуть очко, сохранив связь с strike |
 | `RequestLock` | Проверить непустую сборку через validateLoadout и зафиксировать |
 | `RequestResetLoadout` | Снять блокировку с сохранением порядка |
 
-`features/loadout/loadoutSystem.ts` обрабатывает один запрос за обновление. `projectLoadout` выводит списки, затраты, остаток и валидность из выбранных ID и пула уровня. `LoadoutSessionService` вызывает `finishTick` и после отказа. При выходе черновик получает `TagDestroyed` перед последним `finishTick`.
+`features/loadout/loadoutSystem.ts` обрабатывает один запрос за обновление. `projectLoadout` вычисляет состояния узлов, причины блокировки и остаток очков из графа и ComponentLoadout. Начальная сборка содержит бесплатный неснимаемый strike. `LoadoutSessionService` вызывает `finishTick` и после отказа. При выходе черновик получает `TagDestroyed` перед последним `finishTick`.
 
 Команды показа используют готовый отчёт. Skip и повторный показ не меняют места и очки в ECS.
 

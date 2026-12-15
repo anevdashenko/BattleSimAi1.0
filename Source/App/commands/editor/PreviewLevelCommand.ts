@@ -8,18 +8,18 @@ export class PreviewLevelCommand extends Command {
   protected async execute(): Promise<void> {
     const editor = this.context.get(EditorKey);
     const { level, selected, seed } = editor.preview!;
-    const prices = new Map(level.pool.map(item => [item.skill_id, item.cost]));
+    const unique = new Set(selected.map(item => item.key)).size;
     const rows = selected.map(({ skillIds, origins }, index) => {
-      const cost = skillIds.reduce((sum, id) => sum + prices.get(id)!, 0);
+      const points = skillIds.length - 1;
       const rates = origins.map(o => `Island ${o.islandId + 1}  ${Math.round(o.winRate * 100)}%`);
       return {
         title: (index === 0 ? 'Boss' : 'AI ' + (index + 1)) + '   /   ' + skillIds.join(' + '),
-        details: [cost + ' coins', ...rates].join('   /   '),
+        details: [points + ' points', ...rates].join('   /   '),
       };
     });
     const ui = buildPreview(this.context.get(SceneServiceKey).currentScene!, rows);
     this.addDisposer(ui.destroy);
-    ui.subtitle.setText(`Level ${level.id}   /   Seed ${seed}`);
+    ui.subtitle.setText(`Level ${level.id}   /   ${selected.length - unique} repeats   /   Seed ${seed}`);
     type Action = 'edit' | 'play' | 'save' | 'both';
     const choose = (keys: Action[]) => this.waitFor<Action>(resolve => {
       const off = keys.map(key => onButtonClick(ui[key], () => resolve(key)));

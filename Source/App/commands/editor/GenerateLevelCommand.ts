@@ -33,14 +33,10 @@ export class GenerateLevelCommand extends Command {
           ]);
         },
       }));
-      if (result.type === 'shortage') {
-        editor.notice = `Found ${result.available} of ${result.requested} builds. ${result.suggestion}`;
-      } else {
-        editor.preview = { ...result, seed: input.masterSeed };
-        editor.notice = '';
-        requests.request('Preview');
-        return;
-      }
+      editor.preview = { ...result, seed: input.masterSeed };
+      editor.notice = '';
+      requests.request('Preview');
+      return;
     } catch (error) {
       if (error instanceof CommandAbortedError || this.signal.aborted) throw error;
       editor.notice = error instanceof Error ? error.message.slice(0, 84) : 'Generation failed';

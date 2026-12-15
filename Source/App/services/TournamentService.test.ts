@@ -12,8 +12,8 @@ function fixture(n: number, bestOf = 1) {
   const parsed = readCatalog({
     game: { max_ticks: 1, tick_ms: 100, unit: { max_hp: 10, base_stats: { DamageMin: 10, DamageMax: 10 } } },
     skills: {
-      passive: { components: [{ component_id: 'StatModifier', params: { modifiers: { BonusDamage: 1 } } }] },
-      strike: { components: [
+      strike: { components: [{ component_id: 'StatModifier', params: { modifiers: { BonusDamage: 1 } } }] },
+      attack: { components: [
         { component_id: 'Cooldown', params: { ms: 100 } },
         { component_id: 'Effects', params: { ids: ['hit'] } },
       ] },
@@ -23,12 +23,12 @@ function fixture(n: number, bestOf = 1) {
   if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
   const catalog = parsed.value;
   const level = readLevel({
-    id: 7, participants: n, budget: 2, best_of: bestOf,
-    pool: [{ skill_id: 'passive', cost: 1 }, { skill_id: 'strike', cost: 1 }],
-    opponents: Array.from({ length: n - 1 }, () => ['passive']),
+    id: 7, participants: n, points: 2, best_of: bestOf,
+    root: 'strike', nodes: [{ id: 'strike', x: 0, y: 0 }, { id: 'attack', x: 1, y: 0 }], edges: [['strike', 'attack']],
+    opponents: Array.from({ length: n - 1 }, () => ['strike']),
   }, catalog, 7);
   if (!level.ok) throw new Error(JSON.stringify(level.issues));
-  return { catalog, level: level.value, playerSkillIds: ['passive'], attemptSeed: 42 };
+  return { catalog, level: level.value, playerSkillIds: ['strike'], attemptSeed: 42 };
 }
 
 // Keep real scheduling, seeds and match metadata, substituting only the scripted series results.
@@ -103,10 +103,10 @@ describe('round robin tournament', () => {
   });
 
   it('preserves canonical replay sides and presents scores relative to the player', () => {
-    const input = { ...fixture(2), playerSkillIds: ['strike', 'passive'] };
+    const input = { ...fixture(2), playerSkillIds: ['strike', 'attack'] };
     const report = runTournament(input);
     expect(report.matches).toHaveLength(1);
-    expect(report.standings[0]).toEqual({ id: 'player', rank: 1, points: 1, skillIds: ['strike', 'passive'] });
+    expect(report.standings[0]).toEqual({ id: 'player', rank: 1, points: 1, skillIds: ['strike', 'attack'] });
     expect(selectPlayerMainMatches(report)[0]).toMatchObject({
       result: 'victory', opponentId: 'ai-1', playerScore: 1, opponentScore: 0,
     });
@@ -117,7 +117,7 @@ describe('round robin tournament', () => {
   });
 
   it('displays the player on the left without changing the order of the history', () => {
-    const report = runTournament({ ...fixture(2), playerSkillIds: ['strike'] });
+    const report = runTournament({ ...fixture(2), playerSkillIds: ['strike', 'attack'] });
     const opponentView = selectPlayerMainMatches({ ...report, playerId: 'ai-1' });
     expect(opponentView[0]).toMatchObject({
       result: 'defeat', opponentId: 'player', playerScore: 0, opponentScore: 1,

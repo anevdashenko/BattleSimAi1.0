@@ -1,5 +1,6 @@
 import type { Catalog } from '@App/config/content/catalog';
-import { readDraft } from '@App/config/content/levels';
+import { generateTree, layoutDefaults } from '@App/generator/tree';
+import { builds, readDraft } from '@App/config/content/levels';
 import type { GenerationResult } from '@App/generator/opponents';
 import { estimateIslandWork, islandDefaults } from '@App/generator/island';
 import type { PoolInput } from '@App/services/IslandPoolService';
@@ -7,12 +8,13 @@ import { freezeReport } from '@App/services/tournamentReport';
 import { createAttemptSeed } from '@App/services/browserAttemptSeed';
 
 export const fields = {
-  id: 'Level ID', participants: 'Participants', budget: 'Budget', best: 'Best of',
+  id: 'Level ID', participants: 'Participants', points: 'Points', best: 'Best of',
   islands: 'Islands', generations: 'Generations', population: 'Population', migration: 'Migration %', seed: 'Seed',
+  radius: 'Radius', gap: 'Spacing', steps: 'Steps', extra: 'Extra links', degree: 'Max links',
 };
-export type Field = keyof typeof fields | `cost:${string}`;
-export type Preview = Extract<GenerationResult, { type: 'success' }> & { seed: number };
-export type Check = { errors: Map<Field, string>; input?: PoolInput; estimate?: number };
+export type Field = keyof typeof fields;
+export type Preview = GenerationResult & { seed: number };
+export type Check = { errors: Map<Field, string>; input?: PoolInput; estimate?: number; layoutError?: string };
 
 export class EditorService {
   private values = new Map<Field, string>();
@@ -21,16 +23,15 @@ export class EditorService {
   preview?: Preview;
   notice = '';
   scroll = 0;
+  tree?: ReturnType<typeof generateTree>;
+  treeSeed = 0;
 
   initialize(catalog: Catalog, id: number) {
     this.catalog = catalog;
-    const defaults = { id, participants: 3, budget: 100, best: '', islands: 2, generations: 2,
+    const defaults = { id, participants: 3, points: 2, ...layoutDefaults, best: '', islands: 2, generations: 2,
       population: islandDefaults.populationSize, migration: 0, seed: '' };
     for (const key of Object.keys(fields) as (keyof typeof fields)[]) this.values.set(key, String(defaults[key]));
-    for (const skill of Object.keys(catalog.skills)) {
-      this.enabled.add(skill);
-      this.values.set(`cost:${skill}`, skill === 'strike' ? '60' : '40');
-    }
+    this.enabled = new Set(Object.keys(catalog.skills));
   }
 
   value(key: Field) { return this.values.get(key) ?? ''; }
@@ -38,11 +39,14 @@ export class EditorService {
 
   edit(key: Field, text: string) {
     if (text === this.value(key)) return;
+    if (key in layoutDefaults || key === 'seed') this.tree = undefined;
     this.values.set(key, text);
     this.invalidate();
   }
 
   toggle(id: string) {
+    if (id === 'strike') return;
+    this.tree = undefined;
     if (this.enabled.has(id)) this.enabled.delete(id);
     else this.enabled.add(id);
     this.invalidate();
@@ -53,7 +57,10 @@ export class EditorService {
     this.preview = undefined;
   }
 
-  check(): Check {
+  check(): Check { return this.prepare(false); }
+  generateTree(): Check { return this.prepare(true); }
+
+  private prepare(generate: boolean): Check {
     const errors = new Map<Field, string>();
     const number = (key: Field, min = 0, max = Number.MAX_SAFE_INTEGER) => {
       const text = this.value(key);
@@ -63,27 +70,41 @@ export class EditorService {
       }
       return value;
     };
-    const pool = Object.keys(this.catalog.skills).filter(id => this.includes(id))
-      .map(skill_id => ({ skill_id, cost: number(`cost:${skill_id}`) }));
+    const skills = Object.keys(this.catalog.skills).filter(id => this.includes(id));
+    const layout = {
+      radius: number('radius', 160, 1200), gap: number('gap', 156, 600), steps: number('steps', 1, 500),
+      extra: number('extra', 0, 100), degree: number('degree', 1, 100),
+    };
     const best = this.value('best') ? number('best', 1) : undefined;
     if (best !== undefined && best % 2 === 0) errors.set('best', 'Use an odd number');
     const id = number('id', 1);
     const participants = number('participants', 2);
-    const budget = number('budget');
+    const points = number('points', skills.length > 1 ? 1 : 0);
     const islands = number('islands', 1);
     const generations = number('generations', 1);
     const populationSize = number('population', 2);
     const migrationRate = number('migration', 0, 100) / 100;
     const masterSeed = this.value('seed') ? number('seed', 0, 0xffffffff) : 0;
-    if (!pool.length) errors.set('budget', 'Select a skill');
     if (errors.size) return { errors };
-    const draft = readDraft({ id, participants, budget, best_of: best, pool }, this.catalog);
-    if (!draft.ok) return { errors: errors.set('budget', draft.issues[0].message) };
+    if (generate) {
+      this.invalidate();
+      this.tree = undefined;
+      this.treeSeed = this.value('seed') ? masterSeed : createAttemptSeed();
+      try {
+        this.tree = generateTree(skills, points, this.treeSeed, layout);
+      } catch (error) {
+        this.notice = String(error);
+      }
+    }
+    if (!this.tree) return { errors };
+    const draft = readDraft({ id, participants, points, best_of: best, ...this.tree }, this.catalog);
+    if (!draft.ok) return { errors, layoutError: draft.issues[0].message };
     const input = { draft: draft.value, catalog: this.catalog, islands, generations, populationSize, migrationRate, masterSeed };
     try {
       const work = estimateIslandWork({ ...input, islandId: 0, seed: masterSeed });
       if (!Number.isSafeInteger(work.maxTicks * islands)) throw new Error();
-      return { input, estimate: islands * work.mainSeries, errors };
+      const count = builds(input.draft, this.catalog).length;
+      return { input, estimate: islands * work.mainSeries + count * (count - 1) / 2, errors };
     } catch {
       return { errors: errors.set('population', 'Reduce workload') };
     }

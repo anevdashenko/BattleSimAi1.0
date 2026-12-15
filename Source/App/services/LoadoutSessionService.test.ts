@@ -10,17 +10,13 @@ import { createWorld } from '@App/ecs/world';
 import { finishTick } from '@App/ecs/tick';
 
 function fixture() {
-  const parsed = readCatalog({ game, effects, skills: {
-    ...skills, invalid: { components: [{ component_id: 'StatModifier', params: { modifiers: { DamageMin: 50 } } }] },
-  } });
+  const parsed = readCatalog({ game, effects, skills });
   if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
   const catalog = parsed.value;
   const result = readLevel({
-    id: 1, participants: 2, budget: 10, opponents: [['strike']],
-    pool: [
-      { skill_id: 'strike', cost: 6 }, { skill_id: 'mend', cost: 4 },
-      { skill_id: 'drain', cost: 1 }, { skill_id: 'invalid', cost: 0 },
-    ],
+    id: 1, participants: 2, points: 2, root: 'strike', opponents: [['strike']],
+    nodes: ['strike', 'mend', 'drain', 'bleed'].map((id, x) => ({ id, x, y: 0 })),
+    edges: [['strike', 'mend'], ['strike', 'drain'], ['mend', 'bleed'], ['drain', 'bleed']],
   }, catalog, 1);
   if (!result.ok) throw new Error(JSON.stringify(result.issues));
   const level = result.value;
@@ -28,51 +24,48 @@ function fixture() {
 }
 
 describe('loadout editing', () => {
-  it('moves picks between lists, enforces budget and appends re-equipped skills last', () => {
+  it('requires an adjacent skill and refuses to disconnect a learned branch', () => {
     const { session } = fixture();
-    expect(session.projection.valid).toBe(false);
-    expect(session.lock()).toBe(false);
     expect(session.equip('missing')).toBe(false);
-    expect(session.equip('strike')).toBe(true);
-    expect(session.equip('mend')).toBe(true);
-    expect(session.projection).toMatchObject({ spent: 10, remaining: 0, valid: true });
-    expect(session.projection.available[0]).toEqual({ id: 'drain', cost: 1, affordable: false });
-    expect(session.equip('drain')).toBe(false);
-    expect(session.equip('mend')).toBe(false);
-    expect(session.unequip('strike')).toBe(true);
     expect(session.unequip('strike')).toBe(false);
-    expect(session.projection.remaining).toBe(6);
-    expect(session.equip('strike')).toBe(true);
-    expect(session.projection.equipped.map(row => row.id)).toEqual(['mend', 'strike']);
+    expect(session.equip('strike')).toBe(false);
+    expect(session.equip('bleed')).toBe(false);
+    expect(session.equip('mend')).toBe(true);
+    expect(session.equip('bleed')).toBe(true);
+    expect(session.unequip('mend')).toBe(false);
+    expect(session.equip('drain')).toBe(false);
+    expect(session.projection.remaining).toBe(0);
+    expect(session.unequip('bleed')).toBe(true);
+    expect(session.projection.remaining).toBe(1);
   });
 
-  it('rejects invalid effective stats on lock and allows editing back to a valid build', () => {
-    const { session } = fixture();
-    session.equip('invalid');
-    expect(session.projection.valid).toBe(false);
-    expect(session.lock()).toBe(false);
-    session.unequip('invalid');
-    session.equip('strike');
+  it('allows refunds through an alternate path and starting with only strike', () => {
+    const { level, catalog, session } = fixture();
     expect(session.lock()).toBe(true);
+    const other = new LoadoutSessionService({ ...level, points: 3 }, catalog);
+    for (const id of ['drain', 'bleed', 'mend']) expect(other.equip(id)).toBe(true);
+    expect(other.unequip('drain')).toBe(true);
+    expect(other.projection.remaining).toBe(1);
+    expect(other.lock()).toBe(true);
+    expect(other.lockedInput().playerSkillIds).toEqual(['strike', 'bleed', 'mend']);
   });
 
   it('hands a detached build to the consumer and rejects stale edits until reset', () => {
     const { session } = fixture();
     expect(() => session.lockedInput()).toThrow();
     session.equip('drain');
-    session.equip('strike');
     expect(session.lock()).toBe(true);
     const input = session.lockedInput();
     input.playerSkillIds.reverse();
-    expect(session.lockedInput().playerSkillIds).toEqual(['drain', 'strike']);
+    expect(session.lockedInput().playerSkillIds).toEqual(['strike', 'drain']);
     expect(session.equip('mend')).toBe(false);
     expect(session.unequip('strike')).toBe(false);
     expect(session.lock()).toBe(false);
     expect(session.projection.locked).toBe(true);
     expect(session.reset()).toBe(true);
-    expect(session.projection.equipped.map(r => r.id)).toEqual(['drain', 'strike']);
-    expect(session.unequip('strike')).toBe(true);
-    expect(input.playerSkillIds).toEqual(['strike', 'drain']);
+    expect(session.projection.nodes.filter(n => n.learned).map(r => r.id)).toEqual(['strike', 'drain']);
+    expect(session.unequip('drain')).toBe(true);
+    expect(input.playerSkillIds).toEqual(['drain', 'strike']);
   });
 
   it('consumes conflicting requests without applying either', () => {
@@ -90,7 +83,7 @@ describe('loadout editing', () => {
     session.dispose();
     expect(() => session.equip('strike')).toThrow(/closed/);
     const next = new LoadoutSessionService(level, catalog);
-    expect(next.projection.equipped).toEqual([]);
-    expect(next.projection.remaining).toBe(10);
+    expect(next.projection.nodes.filter(n => n.learned).map(n => n.id)).toEqual(['strike']);
+    expect(next.projection.remaining).toBe(2);
   });
 });

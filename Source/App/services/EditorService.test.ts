@@ -10,13 +10,14 @@ function setup() {
   const skill = { components: [{ component_id: 'StatModifier', params: { modifiers: { BonusDamage: 1 } } }] };
   const result = readCatalog({
     game: { max_ticks: 1, tick_ms: 100, unit: { max_hp: 50, base_stats: { DamageMin: 1, DamageMax: 2 } } },
-    skills: { a: skill, b: skill },
+    skills: { strike: skill, a: skill, b: skill },
     effects: { hit: { target: 'enemy', components: [{ component_id: 'DamageEffect', params: {} }] } },
   });
   if (!result.ok) throw new Error(JSON.stringify(result.issues));
   const editor = new EditorService();
   editor.initialize(result.value, 13);
-  const level = { ...editor.snapshot().draft, best_of: 5, opponents: [['a'], ['b']] };
+  editor.generateTree();
+  const level = { ...editor.snapshot().draft, best_of: 5, opponents: [['strike', 'a'], ['strike', 'b']] };
   return { editor, level };
 }
 
@@ -24,22 +25,23 @@ describe('level editor', () => {
   it('freezes the validated draft, preserves seed zero and estimates main series', () => {
     const { editor } = setup();
     editor.edit('seed', '0');
+    editor.generateTree();
     editor.edit('migration', '25');
     editor.edit('islands', '2');
     editor.edit('generations', '2');
-    expect(editor.check().estimate).toBe(112);
+    expect(editor.check().estimate).toBe(118);
     const snapshot = editor.snapshot();
     expect(snapshot.masterSeed).toBe(0);
     expect(snapshot.migrationRate).toBe(0.25);
     expect(snapshot.draft.best_of).toBeUndefined();
-    expect(Object.isFrozen(snapshot.draft.pool[0])).toBe(true);
-    editor.edit('cost:a', '99');
-    expect(snapshot.draft.pool[0].cost).toBe(40);
+    expect(Object.isFrozen(snapshot.draft.nodes[0])).toBe(true);
+    editor.edit('gap', '99');
+    expect(snapshot.draft.nodes[0].id).toBe('strike');
   });
 
   it.each<[Field, string]>([
-    ['participants', '1'], ['budget', '1'], ['best', '2'], ['seed', '4294967296'], ['population', '1'],
-    ['migration', '101'], ['islands', '0'], ['generations', ''], ['id', '0'], ['cost:a', '-2'],
+    ['participants', '1'], ['points', '0'], ['best', '2'], ['seed', '4294967296'], ['population', '1'],
+    ['migration', '101'], ['islands', '0'], ['generations', ''], ['id', '0'], ['gap', '-2'],
   ])('reports errors on %s and blocks generation', (key, value) => {
     const { editor } = setup();
     editor.edit(key, value);
@@ -47,18 +49,33 @@ describe('level editor', () => {
     expect(() => editor.snapshot()).toThrow();
   });
 
-  it('invalidates previews on edits and ignores excluded prices', () => {
+  it('invalidates previews on edits and requires regeneration after toggling skills', () => {
     const { editor, level } = setup();
     const preview = { type: 'success' as const, seed: 1, level, selected: [] };
     editor.preview = preview;
-    editor.edit('cost:a', '');
+    editor.edit('gap', '200');
     expect(editor.preview).toBeUndefined();
     editor.preview = preview;
     editor.toggle('a');
     expect(editor.preview).toBeUndefined();
-    expect(editor.snapshot().draft.pool).toHaveLength(1);
+    expect(editor.check().input).toBeUndefined();
+    editor.generateTree();
+    expect(editor.snapshot().draft.nodes).toHaveLength(2);
     editor.toggle('b');
     expect(editor.check().input).toBeUndefined();
+  });
+
+  it('retains the graph across bot settings and discards it on layout edits', () => {
+    const { editor } = setup();
+    const original = editor.tree;
+    editor.toggle('strike');
+    expect(editor.includes('strike')).toBe(true);
+    editor.edit('participants', '6');
+    editor.edit('generations', '3');
+    expect(editor.snapshot().draft.nodes).toEqual(original?.nodes);
+    editor.edit('radius', '300');
+    expect(editor.check().input).toBeUndefined();
+    expect(editor.generateTree().input).toBeDefined();
   });
 
   it('isolates first-place playtest results even when a normal level has the same ID', () => {

@@ -1,3 +1,4 @@
+import { ReviewTreeCommand } from '@App/commands/editor/ReviewTreeCommand';
 import { ContentKey, EditorKey, EditorRequestsKey, IslandPoolKey, SceneServiceKey, type EditorState } from '@App/commands/contextKeys';
 import { EditLevelCommand } from '@App/commands/editor/EditLevelCommand';
 import { GenerateLevelCommand } from '@App/commands/editor/GenerateLevelCommand';
@@ -13,6 +14,7 @@ export class OpenEditorCommand extends StateCommand<EditorState> {
     super({
       initial: preview ? 'Preview' : 'Editing', requests: EditorRequestsKey,
       states: {
+        Tree: () => new ReviewTreeCommand(),
         Editing: () => new EditLevelCommand(),
         Generating: () => new GenerateLevelCommand(),
         Preview: () => new PreviewLevelCommand(),

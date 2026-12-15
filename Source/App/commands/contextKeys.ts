@@ -26,7 +26,7 @@ export const TournamentSessionKey = createContextKey<TournamentSessionService>('
 export const LoadoutSessionKey = createContextKey<LoadoutSessionService>('LoadoutSession');
 export const GameRequestsKey = createContextKey<StateRequests<GameState>>('GameRequests');
 
-export type EditorState = 'Editing' | 'Generating' | 'Preview';
+export type EditorState = 'Editing' | 'Tree' | 'Generating' | 'Preview';
 export const EditorKey = createContextKey<EditorService>('Editor');
 export const EditorRequestsKey = createContextKey<StateRequests<EditorState>>('EditorRequests');
 export const IslandPoolKey = createContextKey<IslandPoolService>('IslandPool');

@@ -48,12 +48,15 @@ RootCommand                      owns scene, navigation, pause, content, selecti
     │   ├── SelectLevelCommand   manifest → selection → validation → Game
     │   └── OpenEditorCommand    development only, ?dev=1
     │       ├── EditLevelCommand
+    │       ├── ReviewTreeCommand
+    │       │   └── InspectSkillCommand
     │       ├── GenerateLevelCommand
     │       └── PreviewLevelCommand
     │           └── SaveLevelCommand
     └── GameCommand              scene Game → session services
         └── GameStateCommand         Setup → Simulating → Summary → Results
             ├── EditLoadoutCommand
+            │   └── InspectSkillCommand
             ├── RunTournamentCommand
             ├── ShowSummaryCommand
             │   └── PlayClashCommand   one per player main series
@@ -97,7 +100,7 @@ Scenes/screens should not invent ad-hoc text/button styles. Prefer App wrappers 
 
 ## Loadout editing
 
-`LoadoutSessionService` owns one draft world per Game visit. Commands submit one request per update. The view receives row projections and balances, with independent masked scroll areas. `lockedInput()` returns a copy of the ordered picks alongside readonly level and catalog references. Start submits the locked input to the worker. Retry preserves picks and generates a new seed at the next Start. See [step 09](Docs/WorkPlan/Core/09-edit-and-lock-loadouts.md).
+`LoadoutSessionService` owns one draft world per Game visit. Commands submit one request per update. The draft starts with strike. The view receives graph coordinates, links, point balance and node states. InspectSkillCommand returns a confirmation. ECS checks adjacency and preserves connectivity on refund. `lockedInput()` returns a copy of the ordered picks alongside readonly level and catalog references. Start submits the locked input to the worker. Retry preserves picks and generates a new seed at the next Start. See [skill tree](Docs/WorkPlan/SkillTree.md).
 
 ## Gameplay worker
 
@@ -105,7 +108,7 @@ Scenes/screens should not invent ad-hoc text/button styles. Prefer App wrappers 
 
 ## Development editor
 
-With Vite DEV and `?dev=1`, RootCommand owns EditorService and BaseCommand dynamically loads OpenEditorCommand. The editor keeps its draft and latest preview across Game visits. Only validated, frozen input reaches IslandPoolService. Playtest uses the regular Game states with in-memory content. Returning to Base restores Preview. See [step 14](Docs/WorkPlan/Core/14-build-the-editor-and-playtest-flow.md).
+With Vite DEV and `?dev=1`, RootCommand owns EditorService and BaseCommand dynamically loads OpenEditorCommand. The editor keeps its draft and latest preview across Game visits. The editor generates seeded coordinates and undirected links in generator/tree.ts. ReviewTreeCommand displays the persisted graph and build counts before bot generation. Only validated, frozen input reaches IslandPoolService. Playtest uses the regular Game states with in-memory content. Returning to Base restores Preview. See [step 14](Docs/WorkPlan/Core/14-build-the-editor-and-playtest-flow.md).
 
 ## Single-island generation
 
@@ -117,7 +120,7 @@ Vite dev registers `tools/saveLevel.ts` through configureServer. Its serialized 
 
 ## Multi-island generation
 
-`IslandPoolService.run` snapshots a draft, starts one module worker per island and tracks progress by island ID. When migration is active, workers yield at generation boundaries and receive validated migrants from the preceding island. The coordinator merges finalists in island order and sends unique builds to worker zero for the shared boss tournament. Only a complete selection passing `readLevel` exposes a level. See [step 13](Docs/WorkPlan/Core/13-coordinate-workers-and-select-opponents.md).
+`IslandPoolService.run` snapshots a draft, starts one module worker per island and tracks progress by island ID. When migration is active, workers yield at generation boundaries and receive validated migrants from the preceding island. The coordinator merges finalists in island order, adds missing legal builds and sends every distinct build to worker zero for ranking. Selection prioritizes points spent, then rank, cycling only after exhausting the list. Only a complete selection passing `readLevel` exposes a level. See [step 13](Docs/WorkPlan/Core/13-coordinate-workers-and-select-opponents.md).
 
 ## Round-robin tournament
 

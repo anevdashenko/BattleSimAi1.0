@@ -3,7 +3,7 @@ import game from '../../../../Assets/configs/game_config.json';
 import skills from '../../../../Assets/configs/skills.json';
 import effects from '../../../../Assets/configs/effects.json';
 import index from '../../../../Assets/levels/index.json';
-import level from '../../../../Assets/levels/level_1.json';
+import rawLevel from '../../../../Assets/levels/level_1.json';
 import { readCatalog } from './catalog';
 import { effectiveStats, readDraft, readIndex, readLevel, validateLoadout } from './levels';
 import { loadCatalog, loadIndex, loadLevel } from './browser';
@@ -16,6 +16,7 @@ function unwrap<T>(result: Result<T>): T {
 
 const data = { game, skills, effects };
 const catalog = unwrap(readCatalog(data));
+const level = unwrap(readLevel(rawLevel, catalog, 1));
 
 describe('content contracts', () => {
   it('reads the public fixtures and preserves order across independent builds', () => {
@@ -63,8 +64,8 @@ describe('content contracts', () => {
 
   it('rejects invalid manifest and pool entries', () => {
     for (const ids of [[1, 1], [0], [1.5], ['1']]) expect(readIndex(ids).ok).toBe(false);
-    for (const entry of [level.pool[0], { skill_id: 'missing', cost: 0 }, { skill_id: 'mend', cost: -1 }]) {
-      expect(readLevel({ ...level, pool: [...level.pool, entry] }, catalog, 1).ok).toBe(false);
+    for (const entry of [level.nodes[0], { id: 'missing', x: 0, y: 0 }, { id: 'mend', x: 1, y: 2 }]) {
+      expect(readLevel({ ...level, nodes: [...level.nodes, entry] }, catalog, 1).ok).toBe(false);
     }
   });
 
@@ -120,7 +121,7 @@ describe('content contracts', () => {
       strike: passive({ DamageMax: -0.1 }), drain: passive({ CritChance: 1 }),
     } }));
     expect(effectiveStats(['strike'], modified)).toMatchObject({ success: true, data: { DamageMax: 11 } });
-    expect(validateLoadout(['drain'], level, modified).ok).toBe(false);
+    expect(validateLoadout(['strike', 'drain'], level, modified).ok).toBe(false);
   });
 
   it('applies additions before factors and rejects empty rounded ranges', () => {
@@ -133,7 +134,7 @@ describe('content contracts', () => {
     expect(effectiveStats(['strike', 'mend'], modified)).toMatchObject({
       success: true, data: { DamageMin: 11 },
     });
-    expect(validateLoadout(['drain'], level, modified).ok).toBe(false);
+    expect(validateLoadout(['strike', 'drain'], level, modified).ok).toBe(false);
   });
 });
 

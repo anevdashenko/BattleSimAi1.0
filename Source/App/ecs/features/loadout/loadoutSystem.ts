@@ -1,21 +1,22 @@
 import type { Catalog } from '@App/config/content/catalog';
-import { validateLoadout, type Level } from '@App/config/content/levels';
+import { distances, validateLoadout, type Level } from '@App/config/content/levels';
 import type { GameWorld } from '@App/ecs/world';
 
 export function projectLoadout(ids: readonly string[], level: Level, catalog: Catalog) {
-  const pool = new Map(level.pool.map(row => [row.skill_id, row]));
-  const equipped = ids.map(id => {
-    const row = pool.get(id)!;
-    pool.delete(id);
-    return { id, cost: row.cost };
+  const spent = ids.length - 1;
+  const remaining = level.points - spent;
+  const nodes = level.nodes.map(node => {
+    const learned = ids.includes(node.id);
+    const next = learned ? ids.filter(id => id !== node.id) : [...ids, node.id];
+    const reached = distances(level, next);
+    const disconnected = next.filter(id => !reached.has(id));
+    const reason = node.id === level.root ? 'Base attack is permanent'
+      : !learned && !remaining ? 'No points left'
+      : disconnected.length ? learned ? 'Would disconnect: ' + disconnected.join(', ') : 'Learn a linked skill first'
+      : !validateLoadout(next, level, catalog).ok ? 'Invalid skill combination' : '';
+    return { ...node, learned, reason };
   });
-  const spent = equipped.reduce((sum, row) => sum + row.cost, 0);
-  const remaining = level.budget - spent;
-  const available = [...pool.values()].map(({ skill_id, cost }) => ({
-    id: skill_id, cost, affordable: cost <= remaining,
-  }));
-  const valid = validateLoadout(ids, level, catalog).ok;
-  return { available, equipped, spent, remaining, valid };
+  return { nodes, spent, remaining, valid: validateLoadout(ids, level, catalog).ok };
 }
 
 /** A session has one draft. Only the reset request may edit a locked draft. */
@@ -30,18 +31,11 @@ export function loadoutSystem(world: GameWorld, level: Level, catalog: Catalog):
     return true;
   }
   const ids = draft.ComponentLoadout;
-  if (equip) {
-    const { available } = projectLoadout(ids, level, catalog);
-    if (!available.some(row => row.id === equip.skillId && row.affordable)) return false;
-    draft.ComponentLoadout = [...ids, equip.skillId];
-    return true;
-  }
-  if (unequip) {
-    const index = ids.indexOf(unequip.skillId);
-    if (index < 0) return false;
-    const updated = [...ids];
-    updated.splice(index, 1);
-    draft.ComponentLoadout = updated;
+  const change = equip ?? unequip;
+  if (change) {
+    const node = projectLoadout(ids, level, catalog).nodes.find(n => n.id === change.skillId);
+    if (!node || node.reason || node.learned !== !!unequip) return false;
+    draft.ComponentLoadout = equip ? [...ids, node.id] : ids.filter(id => id !== node.id);
     return true;
   }
   if (lock && validateLoadout(ids, level, catalog).ok) {

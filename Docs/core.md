@@ -5,7 +5,7 @@ Game Prototype Specification: ECS Auto-Battler Puzzle (v1.4)
 
 1. Overview
 
-A prototype of a tactical auto-battler game built on a JavaScript/TypeScript Entity Component System (ECS) architecture for the web. The core gameplay loop revolves around purchasing unique skills within a strict coin budget to beat pre-configured AI opponents in a round-robin tournament. Because combat includes RNG (random elements), matches use a Best-of-X (default: Best-of-5) format to reduce variance, and players can inspect detailed battle replays via a dedicated match history browser.
+A prototype of a tactical auto-battler game built on a JavaScript/TypeScript Entity Component System (ECS) architecture for the web. The core gameplay loop revolves around unlocking connected skills with a limited number of points to beat pre-configured AI opponents in a round-robin tournament. Because combat includes RNG (random elements), matches use a Best-of-X (default: Best-of-5) format to reduce variance, and players can inspect detailed battle replays via a dedicated match history browser.
 
 2. File Structure & Data Architecture
 
@@ -28,9 +28,9 @@ A dictionary mapping a unique skill_id (string) to a Blueprint object.
 
 Each level file defines:
 • Participant Count (N): Total number of units in the tournament (e.g., 10).
-• Coin Budget: Maximum currency available to each unit for purchasing skills (e.g., 1000 coins).
+• Points available per unit. Each node costs one point except the permanent free strike.
 • Best-of Override (Optional): Level-specific best_of round count (defaults to global config 5).
-• Available Skill Pool: A list of unique skill_ids and their specific coin costs for that level.
+• Saved skill graph with unique skill IDs, coordinates and undirected edges. Every node must occur in a valid build.
 • Opponent Loadouts: Pre-generated skill templates for the N - 1 AI participants.
 
 3. Core User Flow & UI
@@ -41,9 +41,9 @@ Each level file defines:
 	• Clicking a level triggers a loading transition into the Game Scene.
 2. Loadout Setup Dialog (Game Scene):
 	• Top-Right: Close button (X) to return to the Main Menu.
-	• Left Column (Available Pool): List of unique skills available for the current level and their coin costs. When a skill is picked, it is removed from the left column (like moving an item from a shop/stash into an inventory).
-	• Right Column (Equipped Loadout): The player's currently equipped skills (preserving selection order as metadata) and remaining/spent coin budget.
-	• Interaction: Clicking skills moves them back and forth between the left and right columns, respecting the coin limit. No duplicate skills allowed.
+	• Drag the tree in either direction. Tap a node to inspect its effects and confirm a change.
+	• Learn any neighbor of a learned node. Refund only if all remaining learned nodes stay connected to strike.
+	• Unused points are allowed. Retry preserves picks.
 	• Bottom: Start button to lock in the build and begin the tournament.
 3. Simulation Loading Overlay:
 	• Displays an animated loading placeholder while the ECS engine rapidly simulates all tournament matches (including all Best-of-X rounds and silent tie-breaker matches) in the background.
@@ -98,15 +98,13 @@ An integrated browser-based editor route (e.g., /editor or ?dev=1) built directl
 • Designer Inputs:
 	• Target level ID / filename.
 	• Number of units (N).
-	• Available unique skill pool and their coin prices.
-	• Total coin budget per unit.
+	• Skill selection and seeded layout parameters. Review the generated tree before starting bot generation.
+	• Points per unit.
 	• GA parameters (number of islands M, generations count, optional migration rate).
 • Generation Process (Multi-Island Model):
-	1. Island Initialization: Spawns M isolated populations across Web Workers initialized with different PRNG seeds and valid random loadouts (unique skills only, within coin budget).
+	1. Island Initialization: Spawns M isolated populations across Web Workers initialized with different PRNG seeds and valid random loadouts (connected selections within the point limit).
 	2. Independent Evolution: Each island runs headless ECS round-robin tournaments (using the Best-of-X rule and double-loss stalemate penalties) across generations, evolving its own localized "meta" and distinct build archetypes.
-	3. Selection & Archetype Sampling:
-		• The overall top-performing loadout across all islands is selected as the primary "boss" opponent.
-		• The remaining N - 2 AI slots are populated by sampling the top distinct performers from each island's final generations, ensuring the player faces varied tactical archetypes rather than clones of a single build.
+	3. Rank all legal builds in a shared tournament, including those absent from island finalists. Prefer more points spent, then tournament rank. Repeat only after all distinct builds have been selected.
 	4. Save & Playtest: Clicking Save to Project sends the JSON payload to the local dev-server middleware to update assets/levels/level_X.json, with a one-click option to launch and test the level immediately.
 Спецификация (v1.4) полностью обновлена под JS-стек с гибридным генератором. Если хотите перейти к коду, могу подготовить:
 Примеры JSON-схем для game_config.json, skills.json и level_X.jsonШаблон архитектуры папок и код связки Web Worker + Vite Middleware (POST /api/save-level)Реализацию Headless ECS-сервиса и генератора случайных чисел (mulberry32)

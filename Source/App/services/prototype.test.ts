@@ -34,12 +34,15 @@ const catalog = unwrap(readCatalog({
 }));
 
 function fixture(timeout: boolean) {
-  const opponents = timeout ? Array.from({ length: 9 }, () => ['drain']) : [['strike'], ['strike', 'mend']];
+  // Give the mandatory root the passive effect in the all-timeout regression.
+  const fixtureCatalog = timeout ? { ...catalog, skills: { ...catalog.skills, strike: catalog.skills.drain } } : catalog;
+  const opponents = timeout ? Array.from({ length: 9 }, () => ['strike']) : [['strike'], ['strike', 'mend']];
   const level = unwrap(readLevel({
-    id: 1, participants: opponents.length + 1, opponents, budget: 3, best_of: timeout ? undefined : 3,
-    pool: Object.keys(catalog.skills).map(skill_id => ({ skill_id, cost: 1 })),
-  }, catalog, 1));
-  return { catalog, level, playerSkillIds: timeout ? ['drain'] : ['strike', 'drain'], attemptSeed: seed };
+    id: 1, participants: opponents.length + 1, opponents, points: 2, best_of: timeout ? undefined : 3,
+    root: 'strike', nodes: Object.keys(catalog.skills).map((id, x) => ({ id, x, y: 0 })),
+    edges: [['strike', 'drain'], ['strike', 'mend']],
+  }, fixtureCatalog, 1));
+  return { catalog: fixtureCatalog, level, playerSkillIds: timeout ? ['strike'] : ['strike', 'drain'], attemptSeed: seed };
 }
 
 it.each([false, true])('catalog v1 / seed 1601 / timeout %s', timeout => {
@@ -74,7 +77,7 @@ it.each([false, true])('catalog v1 / seed 1601 / timeout %s', timeout => {
     expect(cursor.outcome).toEqual(round.outcome);
     if (timeout) expect(cursor.elapsed).toBe(400);
   }
-  expect(hashString(JSON.stringify(report))).toBe(timeout ? 260075792 : 228649340);
+  expect(hashString(JSON.stringify(report))).toBe(timeout ? 3301811640 : 228649340);
 });
 
 it('expires a one-tick ECS modifier in the v1 fixture', () => {

@@ -21,12 +21,15 @@ RootCommand                         owns scene, navigation, pause, content, sele
     │   ├── SelectLevelCommand   manifest → selection → validation → Game
     │   └── OpenEditorCommand    development only, ?dev=1
     │       ├── EditLevelCommand
+    │       ├── ReviewTreeCommand
+    │       │   └── InspectSkillCommand
     │       ├── GenerateLevelCommand
     │       └── PreviewLevelCommand
     │           └── SaveLevelCommand
     └── GameCommand                 scene Game → session services
         └── GameStateCommand         Setup → Simulating → Summary → Results
             ├── EditLoadoutCommand
+            │   └── InspectSkillCommand
             ├── RunTournamentCommand
             ├── ShowSummaryCommand
             │   └── PlayClashCommand   one per player main series
@@ -237,7 +240,7 @@ Nested state machines are built the same way: their own state type, their own re
 
 ### Editor session
 
-The development branch replaces the level grid while `EditorKey` is present. OpenEditorCommand owns EditorRequestsKey and IslandPoolKey. Editing owns keyboard listeners. Cancel aborts the Generating child and its worker pool. Preview requests Game through NavigationKey. The root keeps the draft alive across these transitions. PreviewLevelCommand awaits SaveLevelCommand, prompts on conflict and only starts a requested playtest after success. Failure leaves the preview open.
+The development branch replaces the level grid while `EditorKey` is present. OpenEditorCommand owns EditorRequestsKey and IslandPoolKey. Editing owns keyboard listeners. Tree reviews the graph before Generating. Both ReviewTreeCommand and EditLoadoutCommand await InspectSkillCommand. Only the player can confirm changes. Cancel aborts the Generating child and its worker pool. Preview requests Game through NavigationKey. The root keeps the draft alive across these transitions. PreviewLevelCommand awaits SaveLevelCommand, prompts on conflict and only starts a requested playtest after success. Failure leaves the preview open.
 
 ### Tournament session
 
@@ -254,7 +257,7 @@ Tournament orchestration uses the pure `runTournament` driver. The UI receives s
 - ECS systems do not start commands and do not know about them.
 - **`TagDestroyed`; `Event*`; `Request*`.** `Event*`/`Request*` are one-tick in-world signals (not commands); order: feature systems → event consumers → `eventCleanup` (`GAME_EVENT_KEYS`) → **`destroySystem` last**. **Only `TagDestroyed` despawns; no ad-hoc `world.remove`.** `Event*`/`Request*` inside ECS are **not commands**.
 
-The single-island generator is a synchronous computation outside the command tree. The owning command awaits `this.wait(pool.run(input, { signal: this.signal, onProgress }))`. IslandPoolService terminates every worker on cancellation, failure, shortage or success. Starting a new job cancels its predecessor.
+The single-island generator is a synchronous computation outside the command tree. The owning command awaits `this.wait(pool.run(input, { signal: this.signal, onProgress }))`. IslandPoolService terminates every worker on cancellation, failure or success. Starting a new job cancels its predecessor.
 
 ## 10. Structure and naming
 

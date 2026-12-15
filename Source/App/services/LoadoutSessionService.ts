@@ -11,7 +11,7 @@ export class LoadoutSessionService {
   private readonly world = createWorld();
 
   constructor(private readonly level: Level, private readonly catalog: Catalog) {
-    this.world.add({ ComponentLoadout: [] });
+    this.world.add({ ComponentLoadout: [level.root] });
   }
 
   private get draft() {

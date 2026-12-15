@@ -19,8 +19,8 @@ export function createIslandProcessor(send: (reply: IslandReply) => void) {
       const { input, migrantCount } = start;
       if (message.type === 'compare') {
         if (generation !== input.generations || islandId !== 0) throw new Error('Unexpected boss comparison');
-        const key = compareFinalists(input, message.builds, message.seed);
-        send({ type: 'winner', jobId, islandId, key });
+        const keys = compareFinalists(input, message.builds, message.seed);
+        send({ type: 'ranking', jobId, islandId, keys });
         return;
       }
       if (message.type === 'resume' && (!migrantCount || generation !== message.generation ||

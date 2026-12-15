@@ -68,7 +68,7 @@ Original short rules from `code_rules.md` (kept verbatim):
 
 - Gameplay commands use `TournamentSessionKey` with their lifetime signal. Clear on retry. The session owns the gameplay worker and the latest report.
 
-- Game owns the loadout world through LoadoutSessionKey. Preserve picks on reset and discard the draft on scene exit.
+- Game owns the loadout world through LoadoutSessionKey. Start with free strike and keep selected nodes connected on edits. Preserve picks on reset and discard the draft on scene exit.
 
 - Record the final rank before Summary. Skip cancels only the clash sequence. Retry keeps the ordered draft and clears the tournament report.
 
@@ -94,7 +94,7 @@ Original short rules from `code_rules.md` (kept verbatim):
 - **Game data lives on entity components**: score, HP, inventory, cooldowns, spawns, timers, flags, session progress affecting simulation → components on right entities, not ad-hoc maps/services/views/god objects. Prefer plain values. No second source of truth.
 - ECS systems do not start commands; a command drives the world and waits for outcomes.
 
-- Keep island evolution in `Source/App/generator/` independent of Phaser and commands. Reuse shared loadout validation and compact tournaments. Bind IslandPoolService.run to the owning command signal and handle shortage before preview.
+- Keep island evolution in `Source/App/generator/` independent of Phaser and commands. Reuse shared loadout validation and compact tournaments. Bind IslandPoolService.run to the owning command signal and exhaust all unique legal builds before repeating opponents.
 
 ## Docs synchronization
 

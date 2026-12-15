@@ -9,7 +9,7 @@ import { createWriter, receive } from './saveLevel';
 let root: string;
 const path = (file: string) => join(root, 'levels', file);
 const read = async (file: string) => JSON.parse(await readFile(path(file), 'utf8'));
-const level = { id: 2, participants: 2, budget: 5, pool: [{ skill_id: 'strike', cost: 5 }], opponents: [['strike']] };
+const level = { id: 2, participants: 2, points: 5, root: 'strike', nodes: [{ id: 'strike', x: 0, y: 0 }], edges: [], opponents: [['strike']] };
 
 describe('local project saves', () => {
   beforeEach(async () => {
@@ -25,8 +25,8 @@ describe('local project saves', () => {
     await Promise.all([save({ level }), save({ level: { ...level, id: 3 } })]);
     expect(await read('index.json')).toEqual([1, 2, 3, 10]);
     await expect(save({ level })).rejects.toMatchObject({ status: 409 });
-    await save({ level: { ...level, budget: 6 }, overwrite: true });
-    expect(await read('level_2.json')).toMatchObject({ budget: 6 });
+    await save({ level: { ...level, points: 6 }, overwrite: true });
+    expect(await read('level_2.json')).toMatchObject({ points: 6 });
   });
 
   it('repairs identical content after an interrupted index rename', async () => {
@@ -37,7 +37,7 @@ describe('local project saves', () => {
     await expect(broken({ level })).rejects.toMatchObject({ partial: true });
     expect((await readdir(path(''))).sort()).toEqual(['index.json', 'level_2.json']);
     const save = createWriter(root);
-    await expect(save({ level: { ...level, budget: 7 } })).rejects.toMatchObject({ status: 409 });
+    await expect(save({ level: { ...level, points: 7 } })).rejects.toMatchObject({ status: 409 });
     await expect(save({ level })).resolves.toEqual({ id: 2, filename: 'levels/level_2.json' });
     expect(await read('index.json')).toEqual([1, 2, 10]);
   });

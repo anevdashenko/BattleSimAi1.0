@@ -16,11 +16,10 @@ export class EditLevelCommand extends Command {
     this.addDisposer(() => { editor.scroll = ui.area.scrollY; });
     const inputs = new Map<Field, typeof ui.fields[number]>();
     Object.keys(fields).forEach((key, i) => inputs.set(key as Field, ui.fields[i]));
-    skills.forEach((id, i) => inputs.set(`cost:${id}`, ui.rows[i].cost));
     let focus: Field | undefined;
     let replace = false;
     const render = () => {
-      const { errors, estimate } = editor.check();
+      const { errors, estimate, input, layoutError } = editor.check();
       ui.subtitle.setText(errors.has('id') ? 'Choose a level ID' : levelFile(Number(editor.value('id'))));
       for (const [key, { button, error }] of inputs) {
         const hint = key === 'best' ? 'Auto ' + editor.catalog.game.best_of : key === 'seed' ? 'Random' : '-';
@@ -31,19 +30,19 @@ export class EditLevelCommand extends Command {
         if (error.width > 204) error.setScale(204 / error.width);
       }
       skills.forEach((id, i) => {
-        const { toggle, cost } = ui.rows[i];
+        const { toggle } = ui.rows[i];
         const on = editor.includes(id);
         const color = on ? 0x12665c : 0x263855;
         toggle.bg.setData('baseColor', color).setFillStyle(color);
         toggle.label.setText((on ? 'ON   /   ' : 'OFF   /   ') + id).setScale(1);
         if (toggle.label.width > 356) toggle.label.setScale(356 / toggle.label.width);
-        cost.button.bg.input!.enabled = on;
-        cost.button.label.setAlpha(on ? 1 : 0.35);
+        if (id === 'strike') toggle.label.setText('BASE   /   strike');
       });
-      ui.note.setText(editor.notice || (focus ? 'Type digits   /   Tab next   /   Enter done' :
+      ui.note.setText(layoutError || editor.notice || (focus ? 'Type digits   /   Tab next   /   Enter done' :
         'Click a value to edit   /   Toggle skills on or off'));
-      ui.estimate.setText(estimate === undefined ? 'Check highlighted fields' : estimate + ' main series before playoffs');
+      ui.estimate.setText(estimate === undefined ? (errors.size ? 'Check highlighted fields' : 'Generate a tree first') : estimate + ' main series before playoffs');
       setButtonEnabled(ui.generate, !errors.size);
+      setButtonEnabled(ui.review, !!input);
     };
     const activate = (key?: Field) => {
       focus = key;
@@ -87,7 +86,11 @@ export class EditLevelCommand extends Command {
     window.addEventListener('keydown', keyboard);
     this.addDisposer(() => window.removeEventListener('keydown', keyboard));
     render();
-    await this.waitFor<void>(resolve => onButtonClick(ui.generate, resolve));
-    this.context.get(EditorRequestsKey).request('Generating');
+    this.addDisposer(onButtonClick(ui.generate, () => {
+      if (editor.generateTree().input) this.context.get(EditorRequestsKey).request('Tree');
+      else activate();
+    }));
+    await this.waitFor<void>(resolve => onButtonClick(ui.review, resolve));
+    this.context.get(EditorRequestsKey).request('Tree');
   }
 }

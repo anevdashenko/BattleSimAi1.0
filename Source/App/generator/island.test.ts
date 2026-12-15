@@ -23,8 +23,11 @@ const parsed = readCatalog({
 });
 if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
 const catalog = parsed.value;
-const pool = ['strike', 'boost', 'drain', 'broken'].map(skill_id => ({ skill_id, cost: 1 }));
-const draft = { id: 1, participants: 3, best_of: 1, budget: 2, pool };
+function star(...skills: string[]) {
+  return { root: 'strike' as const, nodes: ['strike', ...skills].map((id, x) => ({ id, x, y: 0 })),
+    edges: skills.map(id => ['strike', id]) };
+}
+const draft = { id: 1, participants: 3, best_of: 1, points: 2, ...star('boost', 'drain') };
 const input = { draft, catalog, islandId: 0, seed: 42, generations: 3, populationSize: 4 };
 
 describe('single island evolution', () => {
@@ -48,14 +51,14 @@ describe('single island evolution', () => {
     const ids = ['strike', 'boost'];
     expect(genomeKey(ids)).toBe(genomeKey(['boost', 'strike']));
     expect(ids[0]).toBe('strike');
-    const builds = initialPopulation({ catalog, draft: { ...draft, pool: pool.slice(0, 2) } }, 3, createRng(7));
+    const builds = initialPopulation({ catalog, draft: { ...draft, points: 1 } }, 3, createRng(7));
     expect(new Set(builds.map(genomeKey)).size).toBe(3);
-    expect(builds.map(ids => ids.length)).toEqual([2, 1, 1]);
+    expect(builds.map(ids => ids.length)).toEqual([2, 2, 1]);
   });
 
   it('finishes all playoff passes with identical passive builds and zero fitness', () => {
-    const result = runIsland({ ...input, draft: { ...draft, pool: [pool[1]] } });
-    expect(result.finalists).toEqual([{ islandId: 0, rank: 1, winRate: 0, key: '["boost"]', skillIds: ['boost'] }]);
+    const result = runIsland({ ...input, catalog: { ...catalog, skills: { strike: catalog.skills.boost } }, draft: { ...draft, ...star() } });
+    expect(result.finalists).toEqual([{ islandId: 0, rank: 1, winRate: 0, key: '["strike"]', skillIds: ['strike'] }]);
     for (const row of result.metrics) {
       expect(row).toMatchObject({ bestWinRate: 0, meanWinRate: 0, distinctCount: 1, seriesPlayed: 24 });
     }
@@ -96,14 +99,14 @@ describe('single island evolution', () => {
   });
 
   it('rejects invalid effective stats even when the skill is free', () => {
-    expect(() => runIsland({ ...input, draft: { ...draft, pool: [{ skill_id: 'broken', cost: 0 }] } }))
-      .toThrow('No valid loadout');
+    expect(() => runIsland({ ...input, draft: { ...draft, ...star('broken') } }))
+      .toThrow(/Unreachable/);
   });
 
   it.each<Partial<IslandInput>>([
     { populationSize: 1 }, { populationSize: 2.5 }, { generations: 0 }, { seed: -1 }, { islandId: -1 },
     { mutationProbability: NaN }, { mutationProbability: 1.01 }, { mutationProbability: -0.1 },
-    { draft: { ...draft, best_of: 2 } }, { draft: { ...draft, budget: 0 } },
+    { draft: { ...draft, best_of: 2 } }, { draft: { ...draft, points: 0 } },
   ])('rejects invalid settings %j before simulation', invalid => {
     expect(() => runIsland({ ...input, ...invalid })).toThrow();
   });
