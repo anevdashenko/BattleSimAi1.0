@@ -6,6 +6,8 @@ import type { Rng } from '@Infrastructure/random/rng';
 import { recalculateStatsSystem } from '@App/ecs/features/stats/recalculateStatsSystem';
 import { cooldownSystem } from '@App/ecs/features/skills/cooldownSystem';
 import { instantiateEffectsSystem } from '@App/ecs/features/effects/instantiateEffectsSystem';
+import { bleedSystem } from '@App/ecs/features/bleed/bleedSystem';
+import { shieldSystem } from '@App/ecs/features/shield/shieldSystem';
 import { destroySystem } from '@App/ecs/features/lifecycle/destroySystem';
 import type { GameWorld } from '@App/ecs/world';
 import { createEventCleanupSystem } from '@Infrastructure/ecs/eventCleanup/createEventCleanupSystem';
@@ -44,13 +46,15 @@ export function scheduleCombat(world: GameWorld, catalog: Catalog): void {
   clock.ComponentTick++;
   recalculateStatsSystem(world);
   cooldownSystem(world);
+  shieldSystem(world);
+  bleedSystem(world);
   instantiateEffectsSystem(world, catalog);
 }
 
 export function stepCombat(world: GameWorld, catalog: Catalog, rng: Rng, rows?: BattleRow[]): void {
   scheduleCombat(world, catalog);
   calculateDamageSystem(world, rng);
-  applyDamageSystem(world);
+  applyDamageSystem(world, rng);
   healingSystem(world);
   roundOutcomeSystem(world);
   if (rows) collectEventsSystem(world, catalog.game.tick_ms, rows);

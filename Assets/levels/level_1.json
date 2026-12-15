@@ -2,10 +2,37 @@
   "id": 1,
   "participants": 3,
   "budget": 100,
+  "best_of": 5,
   "pool": [
-    { "skill_id": "strike", "cost": 60 },
-    { "skill_id": "mend", "cost": 40 },
-    { "skill_id": "drain", "cost": 40 }
+    {
+      "skill_id": "strike",
+      "cost": 60
+    },
+    {
+      "skill_id": "mend",
+      "cost": 40
+    },
+    {
+      "skill_id": "drain",
+      "cost": 40
+    },
+    {
+      "skill_id": "bleed",
+      "cost": 40
+    },
+    {
+      "skill_id": "energy_shield",
+      "cost": 40
+    }
   ],
-  "opponents": [["strike", "mend"], ["strike", "drain"]]
+  "opponents": [
+    [
+      "energy_shield",
+      "strike"
+    ],
+    [
+      "mend",
+      "strike"
+    ]
+  ]
 }

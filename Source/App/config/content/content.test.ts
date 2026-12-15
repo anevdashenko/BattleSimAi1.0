@@ -47,6 +47,20 @@ describe('content contracts', () => {
     expect(readCatalog({ ...data, game: { ...game, best_of } }).ok).toBe(false);
   });
 
+  it('maps the bleed marker and the shield profile to runtime components', () => {
+    expect(catalog.skills.bleed.components).toEqual([{ key: 'TagBleedAttack', params: {} }]);
+    expect(catalog.skills.energy_shield.components).toEqual([{
+      key: 'ComponentStatModifier',
+      params: { operation: 'Additive', modifiers: { ShieldMax: 40, ShieldRegenPerTick: 1, ShieldRechargeTicks: 50 } },
+    }]);
+    expect(effectiveStats(['energy_shield'], catalog)).toMatchObject({
+      success: true, data: { ShieldMax: 40, ShieldRegenPerTick: 1, ShieldRechargeTicks: 50 },
+    });
+    expect(effectiveStats(['bleed'], catalog)).toMatchObject({ success: true, data: { BleedChance: 1 } });
+    const bad = { components: [{ component_id: 'BleedAttack', params: { extra: true } }] };
+    expect(readCatalog({ ...data, skills: { bad } }).ok).toBe(false);
+  });
+
   it('rejects invalid manifest and pool entries', () => {
     for (const ids of [[1, 1], [0], [1.5], ['1']]) expect(readIndex(ids).ok).toBe(false);
     for (const entry of [level.pool[0], { skill_id: 'missing', cost: 0 }, { skill_id: 'mend', cost: -1 }]) {

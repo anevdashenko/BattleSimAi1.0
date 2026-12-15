@@ -15,5 +15,18 @@
     "components": [
       { "component_id": "StatModifier", "params": { "modifiers": { "LifestealPercent": 0.2 } } }
     ]
+  },
+  "bleed": {
+    "components": [
+      { "component_id": "BleedAttack", "params": {} }
+    ]
+  },
+  "energy_shield": {
+    "components": [
+      {
+        "component_id": "StatModifier",
+        "params": { "modifiers": { "ShieldMax": 40, "ShieldRegenPerTick": 1, "ShieldRechargeTicks": 50 } }
+      }
+    ]
   }
 }

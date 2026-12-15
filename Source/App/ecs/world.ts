@@ -55,6 +55,15 @@ import type {
   ComponentHealEffect,
 } from '@App/ecs/features/effects/components';
 import type {
+  TagBleedAttack,
+  TagDamageOverTime,
+  ComponentDamageOverTime,
+} from '@App/ecs/features/bleed/components';
+import type {
+  ComponentShield,
+  ComponentShieldRecharge,
+} from '@App/ecs/features/shield/components';
+import type {
   ComponentParticipantId,
   ComponentTick,
   ComponentTickLimit,
@@ -96,6 +105,12 @@ export type Entity = {
   TagLifesteal?: TagLifesteal;
   ComponentDamageEffect?: ComponentDamageEffect;
   ComponentHealEffect?: ComponentHealEffect;
+
+  TagBleedAttack?: TagBleedAttack;
+  TagDamageOverTime?: TagDamageOverTime;
+  ComponentDamageOverTime?: ComponentDamageOverTime;
+  ComponentShield?: ComponentShield;
+  ComponentShieldRecharge?: ComponentShieldRecharge;
 
   ComponentParticipantId?: ComponentParticipantId;
   ComponentTick?: ComponentTick;

@@ -63,12 +63,14 @@
 | stats | `ComponentBaseStats`, `ComponentCurrentStats` | Независимые словари юнита до и после пересчёта |
 | stats | `ComponentRemainingTicks` | Число оставшихся применений временного модификатора. Отсутствует у постоянных |
 | skills | `EventActivated` | Однотиковый сигнал готовности навыка |
+| bleed | `TagBleedAttack`, `TagDamageOverTime`, `ComponentDamageOverTime` | Владение скиллом кровотечения, признак DoT-удара и живой экземпляр периодического урона |
+| shield | `ComponentShield`, `ComponentShieldRecharge` | Текущий заряд щита на юните и окно перезарядки после пробития |
 | effects | `ComponentConfirmedDamage` | Бросок, признак крита и расчётный урон до ограничения по HP |
 | effects | `TagLifesteal` | Лечение, созданное вампиризмом |
 | stats | `TagModifierApplied` | Применение модификатора уже зарегистрировано |
 | round | `ComponentNextEventSequence` | Общий порядковый номер события для всех фаз раунда |
 | round | `ComponentRoundOutcome` | Победитель или обоюдное поражение и причина |
-| round | `EventDamageApplied`, `EventCombat` | События отдельных ударов, активаций, лечения, модификаторов и завершения. Типы в `round/events.ts` |
+| round | `EventDamageApplied`, `EventCombat` | События отдельных ударов (`damage`), периодического урона (`dot`), поглощения щитом (`shield`), активаций, лечения, модификаторов и завершения. Типы в `round/events.ts` |
 | effects | `ComponentSequence` | Числовой порядок эффекта внутри раунда |
 | stats | `ComponentStatModifier` | Отдельная сущность с операцией и величинами изменений |
 | skills | `ComponentParentId`, `ComponentSkillId`, `ComponentSelectionIndex` | Владелец, ключ каталога и позиция в сборке с нуля |
@@ -85,9 +87,11 @@
 
 - `stats/recalculateStatsSystem` группирует модификаторы по цели и сортирует по ID. Общая с валидатором функция `calculateStats` применяет прибавки перед множителями и округляет границы урона внутрь. Последнее применение помечает временный модификатор `TagDestroyed`.
 - `skills/cooldownSystem` обновляет таймеры, обнуляет готовые и выставляет `EventActivated`.
+- `shield/shieldSystem` создаёт `ComponentShield` из стата `ShieldMax`, регенерирует до лимита, пока не висит `ComponentShieldRecharge`, и двигает таймер перезарядки до снятия компонента.
+- `bleed/bleedSystem` продвигает живые `ComponentDamageOverTime` и каждые `BleedIntervalTicks` спавнит DoT-удар с предзаписанным `ComponentConfirmedDamage` (без броска RNG) и `TagDamageOverTime`; по истечении `BleedDurationTicks` экземпляр получает `TagDestroyed`.
 - `effects/instantiateEffectsSystem` сортирует активации по ID участника и навыка, создаёт эффекты навыка и затем юнита с сохранением повторов, снимает сигнал. Цель определяется правилом self или enemy.
 
-- `effects/resolveEffects.ts` содержит `calculateDamageSystem` (бросок и крит), `applyDamageSystem` (списание HP и создание лечения от расчётного урона) и `healingSystem` (лечение выживших до максимума HP).
+- `effects/resolveEffects.ts` содержит `calculateDamageSystem` (бросок и крит; DoT с предзаписанным уроном пропускается), `applyDamageSystem` (поглощение щитом со строкой `shield`, списание HP, ветка `dot` без вампиризма, триггер кровотечения по `TagBleedAttack` через `rng.chance(BleedChance)` — только от обычного урона, и создание лечения от расчётного урона) и `healingSystem` (лечение выживших до максимума HP).
 - `round/roundOutcomeSystem` проверяет KO перед лимитом тиков. При равенстве HP на лимите или двойном KO оба проигрывают.
 - `round/events.ts` содержит `collectEventsSystem`. События копируются по порядку до удаления сущностей, включая помеченные `TagDestroyed`. В режиме summary копирование пропускается.
 
@@ -115,7 +119,7 @@
 ## Tick pipeline
 
 ```
-stepCombat → scheduleCombat (clock → stats → cooldown → effects) → calculate damage → apply damage → heal → outcome → optional event collection → finishTick (event cleanup → destroySystem LAST)
+stepCombat → scheduleCombat (clock → stats → cooldown → shield → bleed → effects) → calculate damage → apply damage → heal → outcome → optional event collection → finishTick (event cleanup → destroySystem LAST)
 ```
 
 Правила: `TagDestroyed` только через `destroySystem`; никаких ad-hoc `world.remove`; `Event*`/`Request*` — однотиковые сигналы внутри ECS, не команды; ECS-системы не стартуют команды.

@@ -6,11 +6,13 @@
   "pool": [
     {"skill_id": "strike", "cost": 60},
     {"skill_id": "mend", "cost": 35},
-    {"skill_id": "drain", "cost": 45}
+    {"skill_id": "drain", "cost": 45},
+    {"skill_id": "bleed", "cost": 25},
+    {"skill_id": "energy_shield", "cost": 45}
   ],
   "opponents": [
-    ["mend"],
-    ["strike"],
+    ["mend", "bleed"],
+    ["strike", "energy_shield"],
     ["strike", "drain"],
     ["strike", "mend"]
   ]

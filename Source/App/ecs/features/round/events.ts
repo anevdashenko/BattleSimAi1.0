@@ -8,6 +8,8 @@ type Change = Cast & { targetId: string; amount: number; hpAfter: number };
 type Damage = Change & ComponentConfirmedDamage & { kind: 'damage'; messageKey: 'damage' | 'critical' };
 type Other =
   | (Cast & { kind: 'cast'; messageKey: 'cast' })
+  | (Change & ComponentConfirmedDamage & { kind: 'dot'; messageKey: 'bleed' })
+  | (Change & { kind: 'shield'; messageKey: 'shield' })
   | (Change & { kind: 'heal'; messageKey: 'heal' | 'lifesteal'; requested: number })
   | { kind: 'modifier'; messageKey: 'applied' | 'expired'; targetId: string; modifierId: string; skillId?: string }
   | { kind: 'end'; messageKey: ComponentRoundOutcome['reason']; winnerId?: string };

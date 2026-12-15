@@ -74,7 +74,7 @@ it.each([false, true])('catalog v1 / seed 1601 / timeout %s', timeout => {
     expect(cursor.outcome).toEqual(round.outcome);
     if (timeout) expect(cursor.elapsed).toBe(400);
   }
-  expect(hashString(JSON.stringify(report))).toBe(timeout ? 3335816680 : 3565063210);
+  expect(hashString(JSON.stringify(report))).toBe(timeout ? 260075792 : 228649340);
 });
 
 it('expires a one-tick ECS modifier in the v1 fixture', () => {

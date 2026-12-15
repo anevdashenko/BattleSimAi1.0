@@ -49,6 +49,8 @@ export class ReplayCursor {
         return [this.names[row.targetId], name, row.messageKey].join(' ');
       }
       case 'damage': return this.names[row.targetId] + ' takes ' + row.amount + (row.messageKey === 'critical' ? ' critical damage' : ' damage');
+      case 'dot': return this.names[row.targetId] + ' bleeds ' + row.amount;
+      case 'shield': return this.names[row.targetId] + ' absorbs ' + row.amount + ' with the energy shield';
       case 'heal': return this.names[row.targetId] + ' +' + row.amount + ' ' + row.messageKey;
       case 'end': return reasons[row.messageKey] + '  /  ' + resultText(row.winnerId);
     }

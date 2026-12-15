@@ -35,6 +35,13 @@ export const stats = z.object({
   BonusDamage: z.number().finite().default(0),
   DamageMultiplier: z.number().finite().nonnegative().default(1),
   LifestealPercent: z.number().finite().nonnegative().default(0),
+  BleedChance: z.number().min(0).max(1).default(1),
+  BleedPercent: z.number().finite().nonnegative().default(0.3),
+  BleedDurationTicks: natural.default(30),
+  BleedIntervalTicks: positive.default(5),
+  ShieldMax: z.number().finite().nonnegative().default(0),
+  ShieldRegenPerTick: z.number().finite().nonnegative().default(0),
+  ShieldRechargeTicks: natural.default(0),
 }).strict().superRefine((s, ctx) => {
   if (s.DamageMin > s.DamageMax) issue(ctx, ['DamageMax'], 'Empty integer damage range');
 });

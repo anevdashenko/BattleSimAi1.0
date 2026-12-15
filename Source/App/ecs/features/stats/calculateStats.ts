@@ -3,7 +3,10 @@ import type { ComponentBaseStats, ComponentStatModifier } from '@App/ecs/feature
 /** Inputs are ordered by stable ID by both the loadout validator and the tick system. */
 export function calculateStats(base: ComponentBaseStats, modifiers: readonly ComponentStatModifier[]) {
   const values: Record<string, number> = {
-    BonusDamage: 0, DamageMultiplier: 1, LifestealPercent: 0, ...base,
+    BonusDamage: 0, DamageMultiplier: 1, LifestealPercent: 0,
+    BleedChance: 1, BleedPercent: 0.3, BleedDurationTicks: 30, BleedIntervalTicks: 5,
+    ShieldMax: 0, ShieldRegenPerTick: 0, ShieldRechargeTicks: 0,
+    ...base,
   };
   for (const operation of ['Additive', 'Multiplicative']) {
     for (const modifier of modifiers) {

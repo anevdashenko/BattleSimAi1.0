@@ -28,31 +28,75 @@ export function calculateDamageSystem(world: GameWorld, rng: Rng) {
   }
 }
 
-export function applyDamageSystem(world: GameWorld) {
+export function applyDamageSystem(world: GameWorld, rng: Rng) {
   const hits = world.with('ComponentConfirmedDamage', 'ComponentSequence', 'ComponentSourceId',
     'ComponentTargetId', 'ComponentOriginSkillId').without('TagDestroyed');
   for (const hit of ordered(hits)) {
     const sourceId = hit.ComponentSourceId;
     const targetId = hit.ComponentTargetId;
     const target = unit(world, targetId);
+    const source = unit(world, sourceId);
     const damage = hit.ComponentConfirmedDamage;
+    const periodic = hit.TagDamageOverTime === true;
     const before = target.ComponentHealth;
-    target.ComponentHealth = Math.max(0, before - damage.confirmed);
-    emitCombat(world, {
-      kind: 'damage', messageKey: damage.critical ? 'critical' : 'damage', ...damage,
-      sourceId, targetId, skillId: hit.ComponentOriginSkillId,
-      amount: before - target.ComponentHealth, hpAfter: target.ComponentHealth,
-    }, hit);
-    const fraction = unit(world, sourceId).ComponentCurrentStats.LifestealPercent;
-    if (fraction > 0) {
-      const amount = damage.confirmed * fraction;
-      if (!Number.isFinite(amount)) throw new Error('Non-finite lifesteal');
+    let absorbed = 0;
+    let requested = damage.confirmed;
+    const shield = target.ComponentShield;
+    if (shield && !target.ComponentShieldRecharge && shield.current > 0) {
+      absorbed = Math.min(shield.current, damage.confirmed);
+      shield.current -= absorbed;
+      requested = damage.confirmed - absorbed;
+      if (shield.current <= 0) {
+        shield.current = 0;
+        world.addComponent(target, 'ComponentShieldRecharge', {
+          elapsedTicks: 0, ticks: target.ComponentCurrentStats.ShieldRechargeTicks,
+        });
+      }
+    }
+    target.ComponentHealth = Math.max(0, before - requested);
+    const skillId = hit.ComponentOriginSkillId;
+    if (absorbed > 0) {
+      emitCombat(world, {
+        kind: 'shield', messageKey: 'shield', sourceId, targetId, skillId,
+        amount: absorbed, hpAfter: target.ComponentHealth,
+      });
+    }
+    // A fully absorbed hit only reports the shield row; unchanged HP keeps the log clean.
+    if (before - target.ComponentHealth > 0 || absorbed === 0) {
+      emitCombat(world, periodic ? {
+        kind: 'dot', messageKey: 'bleed', ...damage,
+        sourceId, targetId, skillId, amount: before - target.ComponentHealth, hpAfter: target.ComponentHealth,
+      } : {
+        kind: 'damage', messageKey: damage.critical ? 'critical' : 'damage', ...damage,
+        sourceId, targetId, skillId, amount: before - target.ComponentHealth, hpAfter: target.ComponentHealth,
+      }, hit);
+    }
+    // Only real attacks bleed: periodic damage must not re-trigger its own source.
+    const stats = source.ComponentCurrentStats;
+    if (!periodic && source.TagBleedAttack && rng.chance(stats.BleedChance)) {
       world.add({
         ...allocateEffectIdentity(world),
-        ComponentSourceId: sourceId, ComponentTargetId: sourceId,
-        ComponentOriginSkillId: hit.ComponentOriginSkillId,
-        ComponentHealEffect: { amount }, TagLifesteal: true,
+        ComponentSourceId: sourceId, ComponentTargetId: targetId, ComponentOriginSkillId: skillId,
+        ComponentDamageOverTime: {
+          amount: damage.confirmed * stats.BleedPercent,
+          intervalTicks: Math.max(1, Math.round(stats.BleedIntervalTicks)),
+          remainingTicks: Math.max(0, Math.round(stats.BleedDurationTicks)),
+          nextTickTicks: Math.max(1, Math.round(stats.BleedIntervalTicks)),
+        },
       });
+    }
+    if (!periodic) {
+      const fraction = stats.LifestealPercent;
+      if (fraction > 0) {
+        const amount = damage.confirmed * fraction;
+        if (!Number.isFinite(amount)) throw new Error('Non-finite lifesteal');
+        world.add({
+          ...allocateEffectIdentity(world),
+          ComponentSourceId: sourceId, ComponentTargetId: sourceId,
+          ComponentOriginSkillId: skillId,
+          ComponentHealEffect: { amount }, TagLifesteal: true,
+        });
+      }
     }
     world.addComponent(hit, 'TagDestroyed', true);
   }

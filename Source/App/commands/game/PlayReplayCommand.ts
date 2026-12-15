@@ -41,9 +41,10 @@ export class PlayReplayCommand extends Command {
         if (row.kind === 'end') {
           ui.status.setText(message);
           finishAt = now + 1100;
-        } else if (row.kind === 'damage' || row.kind === 'heal') {
+        } else if (row.kind === 'damage' || row.kind === 'heal' || row.kind === 'dot' || row.kind === 'shield') {
           const critical = row.kind === 'damage' && row.critical;
-          const color = row.kind === 'heal' ? '#80f9d4' : critical ? '#ffdc7f' : '#ff9386';
+          const shielded = row.kind === 'shield';
+          const color = row.kind === 'heal' ? '#80f9d4' : critical ? '#ffdc7f' : shielded ? '#7fd0ff' : '#ff9386';
           const prefix = row.kind === 'heal' ? '+' : critical ? 'CRIT -' : '-';
           ui.change(row.targetId, row.hpAfter, prefix + row.amount, color);
           ui.log(message, color);

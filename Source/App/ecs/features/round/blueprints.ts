@@ -7,6 +7,7 @@ const knownComponentKeys = new Set<keyof Entity>([
   'ComponentCooldown', 'ComponentEffects',
   'ComponentSequence', 'ComponentSourceId', 'ComponentTargetId', 'ComponentOriginSkillId',
   'ComponentDamageEffect', 'ComponentHealEffect', 'ComponentStatModifier',
+  'TagBleedAttack',
 ]);
 
 export function allocateEffectIdentity(world: GameWorld) {
@@ -38,6 +39,9 @@ export function createCombatBlueprints(catalog: Catalog) {
             break;
           case 'ComponentStatModifier':
             // Passive modifiers are separate entities, never attached to the casting skill.
+            break;
+          case 'TagBleedAttack':
+            components.push({ TagBleedAttack: true });
             break;
         }
       }

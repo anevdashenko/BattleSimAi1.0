@@ -5,7 +5,7 @@ import type { PreparedUnit } from '@App/ecs/features/round/prepareUnit';
 
 function spawnUnit(world: GameWorld, id: string, unit: PreparedUnit, catalog: Catalog) {
   const defaults = catalog.game.unit;
-  world.add({
+  const entity = world.add({
     ComponentEntityId: { id },
     ComponentParticipantId: unit.participantId,
     ComponentHealth: defaults.max_hp,
@@ -14,6 +14,9 @@ function spawnUnit(world: GameWorld, id: string, unit: PreparedUnit, catalog: Ca
     ComponentCurrentStats: { ...defaults.base_stats },
     ComponentEffects: { ids: [...defaults.effects] },
   });
+  const carriesBleed = unit.skillIds.some(skillId =>
+    catalog.skills[skillId].components.some(c => c.key === 'TagBleedAttack'));
+  if (carriesBleed) world.addComponent(entity, 'TagBleedAttack', true);
   return {
     id,
     participantId: unit.participantId,

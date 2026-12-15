@@ -13,6 +13,7 @@ const runtimeKeys = {
   Cooldown: 'ComponentCooldown',
   Effects: 'ComponentEffects',
   StatModifier: 'ComponentStatModifier',
+  BleedAttack: 'TagBleedAttack',
   DamageEffect: 'ComponentDamageEffect',
   HealEffect: 'ComponentHealEffect',
 } as const;
@@ -54,6 +55,7 @@ const skill = z.object({
       params: z.object({ ids: z.array(identifier).min(1) }).strict(),
     }).strict(),
     z.object({ component_id: z.literal('StatModifier'), params: modifier }).strict(),
+    z.object({ component_id: z.literal('BleedAttack'), params: z.object({}).strict() }).strict(),
   ])).min(1).superRefine(uniqueComponents),
 }).strict().superRefine(({ components }, ctx) => {
   const keys = new Set(components.map(c => c.component_id));
@@ -72,6 +74,8 @@ function skillSchema(tickMs: number) {
           return { key: runtimeKeys.Effects, params: c.params };
         case 'StatModifier':
           return { key: runtimeKeys.StatModifier, params: c.params };
+        case 'BleedAttack':
+          return { key: runtimeKeys.BleedAttack, params: {} };
       }
     }),
   }));
