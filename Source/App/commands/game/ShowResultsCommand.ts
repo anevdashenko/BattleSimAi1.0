@@ -1,6 +1,6 @@
 import { BrowseHistoryCommand } from '@App/commands/game/BrowseHistoryCommand';
 import {
-  GameRequestsKey, LoadoutSessionKey, NavigationKey, ProgressKey, SceneServiceKey, TournamentSessionKey,
+  GameRequestsKey, LevelSelectionKey, LoadoutSessionKey, NavigationKey, ProgressKey, SceneServiceKey, TournamentSessionKey,
 } from '@App/commands/contextKeys';
 import { selectStandings } from '@App/services/tournamentReport';
 import { buildResults } from '@App/view/ui/results';
@@ -12,11 +12,12 @@ export class ShowResultsCommand extends Command {
     const session = this.context.get(TournamentSessionKey);
     const rows = selectStandings(session.completed);
     const rank = rows.find(row => row.player)!.rank;
+    const playtest = this.context.get(LevelSelectionKey).mode === 'playtest';
     const ui = buildResults(
       this.context.get(SceneServiceKey).currentScene!,
-      rank === 1 ? 'Level complete' : 'Tournament results',
+      playtest ? 'Playtest results' : rank === 1 ? 'Level complete' : 'Tournament results',
       `Level ${session.completed.levelId}   /   Rank ${rank} of ${rows.length}`,
-      rows, this.context.get(ProgressKey).storageIssue ? 'Progress saved for this session only' : '',
+      rows, playtest ? 'Playtest progress is not saved' : this.context.get(ProgressKey).storageIssue ? 'Progress saved for this session only' : '',
     );
     this.addDisposer(ui.destroy);
     for (;;) {

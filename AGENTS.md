@@ -37,7 +37,7 @@ Original short rules from `code_rules.md` (kept verbatim):
 
 ## Content
 
-- JSON lives in `Assets/configs/` and `Assets/levels/`. Reuse `Source/App/config/content/` readers and `validateLoadout` for submitted builds. Keep browser I/O in `browser.ts`.
+- JSON lives in `Assets/configs/` and `Assets/levels/`. Reuse `Source/App/config/content/` readers and `validateLoadout` for submitted builds. Keep browser I/O in `browser.ts`. Project saves use the loopback Vite dev plugin in tools/saveLevel.ts. Test writes against temporary directories.
 
 ## Command tree
 
@@ -71,6 +71,8 @@ Original short rules from `code_rules.md` (kept verbatim):
 - Game owns the loadout world through LoadoutSessionKey. Preserve picks on reset and discard the draft on scene exit.
 
 - Record the final rank before Summary. Skip cancels only the clash sequence. Retry keeps the ordered draft and clears the tournament report.
+
+- Guard editor imports with Vite DEV and `?dev=1`. Playtest uses in-memory selection and never records completion.
 
 ## ECS conventions
 
@@ -135,3 +137,5 @@ Get-NetTCPConnection -LocalPort 5173 |
 ## Working in this repo
 
 - Do not modify `node_modules`, `dist`, generated outputs, or assets unless the task explicitly requires it. Do not delete files without need; preserve unrelated user changes. `AGENTS.md` is OpenCode persistent instruction; `.cursor/rules` remains source/original Cursor rules.
+
+Run editor write checks on temporary copies. Keep seeded prototype regression tests in Source/App/services/prototype.test.ts.

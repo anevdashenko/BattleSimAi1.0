@@ -36,6 +36,7 @@ afterEach(() => {
 
 describe('best-of series', () => {
   it.each([
+    ['a-b-a', 5, 5, 2, 1, 'a'],
     ['aaabb', 5, 3, 3, 0, 'a'],
     ['ababa', 5, 5, 3, 2, 'a'],
     ['b', 1, 1, 0, 1, 'b'],

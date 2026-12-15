@@ -14,3 +14,26 @@ Validate both source documents together. Keep fixtures under Source alongside pu
 ## Exit criteria
 
 Both commands pass. Record fixture seeds, counts and manual results in the implementation change. Resolve any mismatch between engine, replay and generator before accepting the prototype.
+
+## Verification record
+
+- Source/App/services/prototype.test.ts pins catalog v1, seed 1601 and ordered full-report FNV-1a fingerprints 3565063210 (three participants, best of three) and 3335816680 (ten passive participants, inherited best of five). The latter includes 45 main and 135 playoff series, 900 rounds ending at tick four, zero points and a final draw of lots. The temporary modifier is injected into ECS only.
+- Compared direct execution with the structured-cloned worker processor and compact scoring. Replayed every round to terminal HP. SeriesService tests cover a 2–1 finish with two mutual losses. CombatService tests cover terminal damage, healing and double KO.
+- Chrome 158.0.8127.110 headless, Apple M3 Max, 36 GiB, Node 22.14.0, isolated project copy. Browser fixture used the project catalog with 24 HP, 4 ticks, strike every 100 ms and nine drain opponents. The player used strike or drain. Direct and actual module worker reports matched at seed 1601.
+- Played from the grid through the ninth recap, skipped, opened all five rounds of AI-1 vs AI-2, alternated Skip and natural completion, retried and returned to the grid. First place survived reload. The history pause count returned from one to zero and wheel listeners from two to one. The menu retained only root service keys. ProgressService and EditorService tests verify second place and playtest isolation.
+- In the temporary editor, cancelled a 100-generation job, regenerated, saved level 13, confirmed overwrite via Save and playtest, returned to the preview and reopened the saved level through the menu content service. The 409 preceding confirmation was expected.
+
+### Baseline before tuning
+
+Two islands, population eight, two generations, seed 71, target N=2, level 1 prices, all skills for normal generation and drain only for timeout. Each job returned the same selection when repeated. Single-run elapsed time covers generation including worker startup. Frame gap and sampled page JS heap cover gameplay worker and generation. Heap excludes worker and native memory. Report bytes refer to the ten-player gameplay fixture, serialized as ASCII JSON.
+
+| Case | Migration | Generation ms | Report bytes | Peak page heap MiB | Max frame gap ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Strike | 0% | 120 | 846478 | 29 | 18 |
+| Strike | 25% | 123 | 846478 | 31 | 19 |
+| Timeout | 0% | 166 | 997565 | 38 | 18 |
+| Timeout | 25% | 171 | 997565 | 37 | 18 |
+
+These short samples do not establish worst-case performance at the full 600-tick limit. Replay serialization remains unchanged.
+
+Cancellation invoked both Worker.terminate calls at the same timestamp and cleared the pool cancellation handle. Chrome still listed two worker targets after 1.5 s. A follow-up check at 6.5 s found none.

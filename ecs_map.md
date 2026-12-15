@@ -120,6 +120,12 @@ stepCombat → scheduleCombat (clock → stats → cooldown → effects) → cal
 
 Правила: `TagDestroyed` только через `destroySystem`; никаких ad-hoc `world.remove`; `Event*`/`Request*` — однотиковые сигналы внутри ECS, не команды; ECS-системы не стартуют команды.
 
+Project persistence serializes validated level data only. Editor metrics and ECS worlds stay out of JSON.
+
+Playtest uses the normal loadout, tournament and round worlds. The editor draft and preview stay outside simulation. LevelSelectionService suppresses playtest completion writes.
+
 Island evaluation uses the existing tournament and combat worlds in summary mode. Fitness reads ComponentPoints through standings. Playoff points affect ordering only. The shared boss comparison reuses the same summary tournament in worker zero. Migration operates on ordered skill IDs between tournaments.
 
 ReplayCursor reads initialUnits and ordered BattleRow snapshots after the tournament. Playback creates no world and runs no systems.
+
+The v1 prototype fixture exercises the complete tick pipeline, including expiration before cleanup and terminal replay collection.

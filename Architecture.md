@@ -45,7 +45,12 @@ Full rules: [`command_tree_architecture.md`](command_tree_architecture.md). In s
 RootCommand                      owns scene, navigation, pause, content, selection and progress services
 └── AppStateCommand              StateCommand<'Base' | 'Game'>, polls NavigationService each frame
     ├── BaseCommand              scene Base
-    │   └── SelectLevelCommand   manifest → selection → validation → Game
+    │   ├── SelectLevelCommand   manifest → selection → validation → Game
+    │   └── OpenEditorCommand    development only, ?dev=1
+    │       ├── EditLevelCommand
+    │       ├── GenerateLevelCommand
+    │       └── PreviewLevelCommand
+    │           └── SaveLevelCommand
     └── GameCommand              scene Game → session services
         └── GameStateCommand         Setup → Simulating → Summary → Results
             ├── EditLoadoutCommand
@@ -88,7 +93,7 @@ Scenes/screens should not invent ad-hoc text/button styles. Prefer App wrappers 
 
 ## Level selection and progress
 
-`ContentService` loads the index and retains the latest validated catalog and level. `LevelSelectionService` stores only the selected ID. `ProgressService.recordResult(levelId, rank)` adds first-place finishes to a versioned set under `battleSimBuilder.progress`. Storage errors or unsupported saves switch to memory for this session and trigger a warning in the menu. RunTournamentCommand records the final rank before requesting Summary.
+`ContentService` loads the index and retains the latest validated catalog and level. `LevelSelectionService` stores the selected ID and optional in-memory playtest content. `ProgressService.recordResult(levelId, rank)` adds first-place finishes to a versioned set under `battleSimBuilder.progress`. Storage errors or unsupported saves switch to memory for this session and trigger a warning in the menu. RunTournamentCommand passes the final rank through LevelSelectionService before Summary. Playtest skips progress writes.
 
 ## Loadout editing
 
@@ -98,9 +103,17 @@ Scenes/screens should not invent ad-hoc text/button styles. Prefer App wrappers 
 
 `GameCommand` owns `TournamentSessionService` for one visit. Each run creates a module worker via `workers/createTournamentWorker.ts`. The worker passes normalized data into `processTournament`, which calls the shared synchronous driver. Messages contain plain data only. Series progress is published after scoring. A single full report replaces the pending job on success. Cancellation terminates the worker immediately. See [step 07](Docs/WorkPlan/Core/07-run-tournaments-off-thread.md).
 
+## Development editor
+
+With Vite DEV and `?dev=1`, RootCommand owns EditorService and BaseCommand dynamically loads OpenEditorCommand. The editor keeps its draft and latest preview across Game visits. Only validated, frozen input reaches IslandPoolService. Playtest uses the regular Game states with in-memory content. Returning to Base restores Preview. See [step 14](Docs/WorkPlan/Core/14-build-the-editor-and-playtest-flow.md).
+
 ## Single-island generation
 
 `generator/island.ts` exports `estimateIslandWork`, `evolveIsland` (one evaluation per iterator step) and `runIsland`. The normalized draft retains its target level size. Each compact tournament temporarily uses the population size, with one competitor in the player slot. Main wins determine fitness and the existing tournament rank resolves ties. Sampling, breeding and tournament seeds are independent. See [step 12](Docs/WorkPlan/Core/12-evolve-valid-island-populations.md).
+
+## Local level persistence
+
+Vite dev registers `tools/saveLevel.ts` through configureServer. Its serialized writer validates against the current catalog and stages level and index replacements under Assets/levels. The watcher ignores this directory to preserve the editor session. Dev JSON reads bypass the startup public file list. Preview and production have no writer. See [step 15](Docs/WorkPlan/Core/15-persist-generated-levels-locally.md).
 
 ## Multi-island generation
 
@@ -137,3 +150,5 @@ npm run test:watch
 Tests: `Source/**/*.test.ts`; `vite.config.ts` `test.environment=node`, aliases shared; `tsc` typechecks tests too; tested modules must not import Phaser.
 
 Watch Battles opens a paused history browser over the completed report. Each replay owns a fresh ReplayCursor and advances it with scaled frame deltas. Only display order changes when the player was on the right.
+
+[Prototype verification](Docs/WorkPlan/Core/16-verify-the-complete-prototype.md) covers worker parity, replay, editor writes and measured browser performance.

@@ -11,7 +11,7 @@ export class EditLoadoutCommand extends Command {
   protected async execute(): Promise<void> {
     const scene = this.context.get(SceneServiceKey).currentScene!;
     const draft = this.context.get(LoadoutSessionKey);
-    const { level } = this.context.get(ContentKey).get(this.context.get(LevelSelectionKey).levelId);
+    const { level } = this.context.get(LevelSelectionKey).content(this.context.get(ContentKey));
     const ui = buildLoadout(scene, level.id, level.participants, level.best_of);
     this.addDisposer(() => ui.destroy());
     for (;;) {

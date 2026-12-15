@@ -18,7 +18,12 @@ Current project tree:
 RootCommand                         owns scene, navigation, pause, content, selection and progress services
 └── AppStateCommand                 StateCommand<'Base' | 'Game'>: Base ↔ Game
     ├── BaseCommand                 scene Base
-    │   └── SelectLevelCommand   manifest → selection → validation → Game
+    │   ├── SelectLevelCommand   manifest → selection → validation → Game
+    │   └── OpenEditorCommand    development only, ?dev=1
+    │       ├── EditLevelCommand
+    │       ├── GenerateLevelCommand
+    │       └── PreviewLevelCommand
+    │           └── SaveLevelCommand
     └── GameCommand                 scene Game → session services
         └── GameStateCommand         Setup → Simulating → Summary → Results
             ├── EditLoadoutCommand
@@ -30,7 +35,7 @@ RootCommand                         owns scene, navigation, pause, content, sele
                     └── PlayReplayCommand
 ```
 
-Both scene commands show their scene via `SceneService`. `SelectLevelCommand` owns the grid, retries failed loads and requests Game after successful validation. `GameCommand` registers `TournamentSessionKey`, `LoadoutSessionKey` and `GameRequestsKey` for one visit. Start requests Simulating after ECS validation. RunTournamentCommand records completion before Summary. Skip aborts the current clash via an external signal and ends the sequence. Retry clears the report and resets the lock before requesting Setup. Exiting disposes both sessions and removes all three keys. Feature logic is added as child commands of the relevant scene command.
+Both scene commands show their scene via `SceneService`. `SelectLevelCommand` owns the grid, retries failed loads and requests Game after successful validation. `GameCommand` registers `TournamentSessionKey`, `LoadoutSessionKey` and `GameRequestsKey` for one visit. Start requests Simulating after ECS validation. RunTournamentCommand records normal play completion before Summary. Skip aborts the current clash via an external signal and ends the sequence. Retry clears the report and resets the lock before requesting Setup. Exiting disposes both sessions and removes all three keys. Feature logic is added as child commands of the relevant scene command.
 
 ## 2. Principles
 
@@ -230,6 +235,10 @@ this.context.get(NavigationKey).request('Game');
 
 Nested state machines are built the same way: their own state type, their own requests service, their own context key. The portable table FSM (`Source/Infrastructure/fsm/stateMachine.ts`, `transitionFromTable`) remains available.
 
+### Editor session
+
+The development branch replaces the level grid while `EditorKey` is present. OpenEditorCommand owns EditorRequestsKey and IslandPoolKey. Editing owns keyboard listeners. Cancel aborts the Generating child and its worker pool. Preview requests Game through NavigationKey. The root keeps the draft alive across these transitions. PreviewLevelCommand awaits SaveLevelCommand, prompts on conflict and only starts a requested playtest after success. Failure leaves the preview open.
+
 ### Tournament session
 
 Game children access `this.context.get(TournamentSessionKey)`. Await `this.wait(session.run(input, { signal: this.signal, onProgress }))`. Calling `session.clear()` at Retry drops the report and cancels any in-flight job. Game exit disposes the session. A successful child leaves its report available to sibling states. Worker code never starts commands.
@@ -284,3 +293,5 @@ Source/
 | View only builds objects | Service calls / domain logic in scenes |
 
 BrowseHistoryCommand holds the pause and keeps its list mounted while awaiting PlayReplayCommand. Each parent suspends input until its child returns.
+
+The step 16 navigation check verifies that closing history leaves ShowResultsCommand active and returning to the grid removes Game session keys.

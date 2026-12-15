@@ -1,5 +1,5 @@
 import {
-  GameRequestsKey, LoadoutSessionKey, ProgressKey, SceneServiceKey, TournamentSessionKey,
+  GameRequestsKey, LevelSelectionKey, LoadoutSessionKey, ProgressKey, SceneServiceKey, TournamentSessionKey,
 } from '@App/commands/contextKeys';
 import { buildSimulation } from '@App/view/ui/tournamentPanel';
 import { onButtonClick } from '@App/view/ui/textButton';
@@ -36,7 +36,7 @@ export class RunTournamentCommand extends Command {
     }
     const report = session.completed;
     const player = report.standings.find(row => row.id === report.playerId)!;
-    this.context.get(ProgressKey).recordResult(report.levelId, player.rank);
+    this.context.get(LevelSelectionKey).recordResult(this.context.get(ProgressKey), report.levelId, player.rank);
     requests.request('Summary');
   }
 }

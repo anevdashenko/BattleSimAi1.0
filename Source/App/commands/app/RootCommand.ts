@@ -2,7 +2,7 @@ import { ProgressService } from '@App/services/ProgressService';
 import { LevelSelectionService } from '@App/services/LevelSelectionService';
 import { ContentService } from '@App/services/ContentService';
 import { AppStateCommand } from '@App/commands/app/AppStateCommand';
-import { ContentKey, ProgressKey, LevelSelectionKey, NavigationKey, PauseKey, SceneServiceKey } from '@App/commands/contextKeys';
+import { EditorKey, ContentKey, ProgressKey, LevelSelectionKey, NavigationKey, PauseKey, SceneServiceKey } from '@App/commands/contextKeys';
 import { NavigationService } from '@App/services/navigation';
 import { PauseService } from '@App/services/pauseService';
 import { SceneService } from '@App/services/sceneService';
@@ -22,6 +22,11 @@ export class RootCommand extends Command {
     this.context.put(ContentKey, new ContentService());
     this.context.put(LevelSelectionKey, new LevelSelectionService());
     this.context.put(ProgressKey, ProgressService.browser());
+    if (import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('dev') === '1') {
+      const { EditorService } = await this.wait(import('@App/services/EditorService'));
+      this.context.put(EditorKey, new EditorService());
+      this.addDisposer(() => this.context.remove(EditorKey));
+    }
     await this.runChild(new AppStateCommand());
   }
 }

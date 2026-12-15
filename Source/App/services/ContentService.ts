@@ -22,6 +22,8 @@ export class ContentService {
     return { ok: true, value: this.loaded };
   }
 
+  invalidate() { this.loaded = undefined; }
+
   get(id: number): LevelContent {
     if (this.loaded?.level.id !== id) throw new Error('Level content unavailable');
     return this.loaded;

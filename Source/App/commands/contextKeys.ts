@@ -1,3 +1,5 @@
+import type { EditorService } from '@App/services/EditorService';
+import type { IslandPoolService } from '@App/services/IslandPoolService';
 import type { StateRequests } from '@Infrastructure/command';
 import type { GameState } from '@App/commands/game/GameStateCommand';
 import type { LoadoutSessionService } from '@App/services/LoadoutSessionService';
@@ -23,3 +25,8 @@ export const ProgressKey = createContextKey<ProgressService>('Progress');
 export const TournamentSessionKey = createContextKey<TournamentSessionService>('TournamentSession');
 export const LoadoutSessionKey = createContextKey<LoadoutSessionService>('LoadoutSession');
 export const GameRequestsKey = createContextKey<StateRequests<GameState>>('GameRequests');
+
+export type EditorState = 'Editing' | 'Generating' | 'Preview';
+export const EditorKey = createContextKey<EditorService>('Editor');
+export const EditorRequestsKey = createContextKey<StateRequests<EditorState>>('EditorRequests');
+export const IslandPoolKey = createContextKey<IslandPoolService>('IslandPool');

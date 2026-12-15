@@ -33,8 +33,14 @@
 - **Default font for ALL labels:** `RoundsBlack` (`Assets/fonts/RoundsBlack.ttf`, `BootScene` `load.font('RoundsBlack','fonts/RoundsBlack.ttf','truetype')`, `FONT_FAMILY`, `gameTextStyle`, `GAME_TEXT_THEME`); `scene.add.text` только через `addGameText`; `waitForDefaultFont` перед `startRootCommand` + `SceneService.show`.
 - Для генератора используй отдельные потоки RNG для выборки, размножения и турниров. Сравнивай сборки по отсортированной копии ID навыков. Объединяй финалистов в порядке ID островов независимо от очередности ответов воркеров.
 
+- Редактор доступен в DEV при `?dev=1`. При изменении черновика сбрасывай предпросмотр. Playtest не записывает прогресс.
+
+- Сохранение уровней доступно на локальном dev-сервере. Подтверждай замену существующего ID и повторно проверяй уровень на сервере.
+
 - **Update `ecs_map.md` same change** every component/system; `Architecture.md`; `command_tree_architecture.md`; `code_rules.md`; `AGENTS.md`.
 - no servers left running; Windows `npm.cmd`; PowerShell no `&&`.
 - `noUnusedLocals`, `noUnusedParameters`, strict.
 
 - Для повтора используй ReplayCursor и сохранённые hpAfter. При возврате сохраняй раскрытый matchId и прокрутку.
+
+При изменении формата отчёта сверяй порядок событий и исходы до обновления контрольных значений в prototype.test.ts.

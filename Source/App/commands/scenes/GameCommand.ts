@@ -14,8 +14,7 @@ export class GameCommand extends Command {
     this.addDisposer(() => this.context.remove(TournamentSessionKey));
     this.addDisposer(() => session.clear());
 
-    const id = this.context.get(LevelSelectionKey).levelId;
-    const { level, catalog } = this.context.get(ContentKey).get(id);
+    const { level, catalog } = this.context.get(LevelSelectionKey).content(this.context.get(ContentKey));
     const draft = new LoadoutSessionService(level, catalog);
     this.context.put(LoadoutSessionKey, draft);
     this.addDisposer(() => this.context.remove(LoadoutSessionKey));

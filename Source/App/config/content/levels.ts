@@ -1,4 +1,4 @@
-import { calculateStats } from '@App/ecs/features/stats/calculateStats';
+import { calculateStats } from '../../ecs/features/stats/calculateStats';
 import { z } from 'zod';
 import { files, type Catalog } from './catalog';
 import { bestOf, identifier, issue, natural, positive, read, stats, type Immutable } from './schema';
