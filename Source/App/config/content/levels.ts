@@ -23,7 +23,7 @@ const draft = z.object({
   pool: z.array(z.object({ skill_id: identifier, cost: natural }).strict()).min(1),
 }).strict();
 
-type Draft = Immutable<z.output<typeof draft>>;
+export type Draft = Immutable<z.output<typeof draft>>;
 const picks = z.array(identifier).min(1, 'Equip at least one skill');
 
 function checkDraft(level: Draft, catalog: Catalog, ctx: z.RefinementCtx) {

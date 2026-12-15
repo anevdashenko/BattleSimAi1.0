@@ -58,6 +58,8 @@ Original short rules from `code_rules.md` (kept verbatim):
 
 ### View / UI
 
+- History holds a pause while open. Replay runs on a separate visual clock over frozen round rows.
+
 - View (`Source/App/view/`) only builds Phaser objects: empty host scenes, UI wrappers (`ui/`). No logic, no service calls, no `onClick` handlers with logic.
 - Screen command pattern: `wait(sceneService.show(...))` → build UI → put handles in context → `await this.waitFor(r => onButtonClick(button, r))` → react / `runChild` / `navigation.request(...)`.
 - `onButtonClick` returns unsubscribe; `waitFor` guarantees unsubscription; no double-click protection needed.
@@ -67,6 +69,8 @@ Original short rules from `code_rules.md` (kept verbatim):
 - Gameplay commands use `TournamentSessionKey` with their lifetime signal. Clear on retry. The session owns the gameplay worker and the latest report.
 
 - Game owns the loadout world through LoadoutSessionKey. Preserve picks on reset and discard the draft on scene exit.
+
+- Record the final rank before Summary. Skip cancels only the clash sequence. Retry keeps the ordered draft and clears the tournament report.
 
 ## ECS conventions
 
@@ -87,6 +91,8 @@ Original short rules from `code_rules.md` (kept verbatim):
 - **Entity deletion only via `TagDestroyed`**: never `world.remove`/despawn ad hoc. Add `TagDestroyed`; dedicated `destroySystem` runs **last**. Order: normal systems → event consumers → event cleanup → `destroySystem`. `GAME_EVENT_KEYS` in `Source/App/ecs/tick.ts`; `finishTick` = event cleanup → `destroySystem` last.
 - **Game data lives on entity components**: score, HP, inventory, cooldowns, spawns, timers, flags, session progress affecting simulation → components on right entities, not ad-hoc maps/services/views/god objects. Prefer plain values. No second source of truth.
 - ECS systems do not start commands; a command drives the world and waits for outcomes.
+
+- Keep island evolution in `Source/App/generator/` independent of Phaser and commands. Reuse shared loadout validation and compact tournaments. Bind IslandPoolService.run to the owning command signal and handle shortage before preview.
 
 ## Docs synchronization
 

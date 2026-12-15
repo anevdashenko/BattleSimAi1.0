@@ -47,9 +47,14 @@ RootCommand                      owns scene, navigation, pause, content, selecti
     ├── BaseCommand              scene Base
     │   └── SelectLevelCommand   manifest → selection → validation → Game
     └── GameCommand              scene Game → session services
-        └── GameStateCommand         Setup ↔ Locked
+        └── GameStateCommand         Setup → Simulating → Summary → Results
             ├── EditLoadoutCommand
-            └── ConfirmLoadoutCommand
+            ├── RunTournamentCommand
+            ├── ShowSummaryCommand
+            │   └── PlayClashCommand   one per player main series
+            └── ShowResultsCommand
+                └── BrowseHistoryCommand
+                    └── PlayReplayCommand
 ```
 
 ## Scenes
@@ -59,7 +64,7 @@ Boot → Base ↔ Game
 ```
 
 - **Boot** — bootstrap / preload; `preload` loads the default font `RoundsBlack` from `Assets/fonts/RoundsBlack.ttf`; root command leaves it.
-- **Base** / **Game** — empty host scenes (`BaseScene` / `GameScene`); the Base command opens the English level grid. Game shows the two-column loadout editor and a locked confirmation. Both screens return to Base via X.
+- **Base** / **Game** — empty host scenes (`BaseScene` / `GameScene`); the Base command opens the English level grid. Game shows setup, tournament progress, skippable clashes and standings. X in setup and Main Menu in results return to Base.
 - Transitions: `SceneService.show(key)` — camera fade out → stop other scenes → `scene.start` → wait for `create` → **`waitForDefaultFont` (`RoundsBlack`)** → fade in (Infrastructure `sceneTransition` `fadeOut`/`fadeIn`; `FADE_MS`).
 - Not raw `fadeToScene` + view-local `transitioning`; `SceneService` serializes scene switches; scene switching via commands + `navigation.request`.
 
@@ -83,15 +88,23 @@ Scenes/screens should not invent ad-hoc text/button styles. Prefer App wrappers 
 
 ## Level selection and progress
 
-`ContentService` loads the index and retains the latest validated catalog and level. `LevelSelectionService` stores only the selected ID. `ProgressService.recordResult(levelId, rank)` adds first-place finishes to a versioned set under `battleSimBuilder.progress`. Storage errors or unsupported saves switch to memory for this session and trigger a warning in the menu. The results command will call this method in step 10.
+`ContentService` loads the index and retains the latest validated catalog and level. `LevelSelectionService` stores only the selected ID. `ProgressService.recordResult(levelId, rank)` adds first-place finishes to a versioned set under `battleSimBuilder.progress`. Storage errors or unsupported saves switch to memory for this session and trigger a warning in the menu. RunTournamentCommand records the final rank before requesting Summary.
 
 ## Loadout editing
 
-`LoadoutSessionService` owns one draft world per Game visit. Commands submit one request per update. The view receives row projections and balances, with independent masked scroll areas. `lockedInput()` returns a copy of the ordered picks alongside readonly level and catalog references. Start currently opens confirmation only. See [step 09](Docs/WorkPlan/Core/09-edit-and-lock-loadouts.md).
+`LoadoutSessionService` owns one draft world per Game visit. Commands submit one request per update. The view receives row projections and balances, with independent masked scroll areas. `lockedInput()` returns a copy of the ordered picks alongside readonly level and catalog references. Start submits the locked input to the worker. Retry preserves picks and generates a new seed at the next Start. See [step 09](Docs/WorkPlan/Core/09-edit-and-lock-loadouts.md).
 
 ## Gameplay worker
 
 `GameCommand` owns `TournamentSessionService` for one visit. Each run creates a module worker via `workers/createTournamentWorker.ts`. The worker passes normalized data into `processTournament`, which calls the shared synchronous driver. Messages contain plain data only. Series progress is published after scoring. A single full report replaces the pending job on success. Cancellation terminates the worker immediately. See [step 07](Docs/WorkPlan/Core/07-run-tournaments-off-thread.md).
+
+## Single-island generation
+
+`generator/island.ts` exports `estimateIslandWork`, `evolveIsland` (one evaluation per iterator step) and `runIsland`. The normalized draft retains its target level size. Each compact tournament temporarily uses the population size, with one competitor in the player slot. Main wins determine fitness and the existing tournament rank resolves ties. Sampling, breeding and tournament seeds are independent. See [step 12](Docs/WorkPlan/Core/12-evolve-valid-island-populations.md).
+
+## Multi-island generation
+
+`IslandPoolService.run` snapshots a draft, starts one module worker per island and tracks progress by island ID. When migration is active, workers yield at generation boundaries and receive validated migrants from the preceding island. The coordinator merges finalists in island order and sends unique builds to worker zero for the shared boss tournament. Only a complete selection passing `readLevel` exposes a level. See [step 13](Docs/WorkPlan/Core/13-coordinate-workers-and-select-opponents.md).
 
 ## Round-robin tournament
 
@@ -122,3 +135,5 @@ npm run test:watch
 ```
 
 Tests: `Source/**/*.test.ts`; `vite.config.ts` `test.environment=node`, aliases shared; `tsc` typechecks tests too; tested modules must not import Phaser.
+
+Watch Battles opens a paused history browser over the completed report. Each replay owns a fresh ReplayCursor and advances it with scaled frame deltas. Only display order changes when the player was on the right.

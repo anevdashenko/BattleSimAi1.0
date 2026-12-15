@@ -1,0 +1,56 @@
+import { SceneServiceKey, TournamentSessionKey } from '@App/commands/contextKeys';
+import { durationMs, ReplayCursor, type ReplayRound } from '@App/services/ReplayCursor';
+import { buildReplay } from '@App/view/ui/replay';
+import { onButtonClick, setButtonSelected } from '@App/view/ui/textButton';
+import { Command } from '@Infrastructure/command';
+
+export class PlayReplayCommand extends Command {
+  constructor(private readonly round: ReplayRound, private readonly roundNumber: number) {
+    super();
+  }
+
+  protected async execute(): Promise<void> {
+    const cursor = new ReplayCursor(this.round);
+    const fighters = [...this.round.initialUnits];
+    if (fighters[1].participantId === this.context.get(TournamentSessionKey).completed.playerId) fighters.reverse();
+    const ui = buildReplay(this.context.get(SceneServiceKey).currentScene!, this.roundNumber, fighters);
+    this.addDisposer(ui.destroy);
+    let skipped = false;
+    this.addDisposer(onButtonClick(ui.skip, () => { skipped = true; }));
+    let speed = 2;
+    const select = (value: number) => {
+      speed = value;
+      for (const { button, rate } of ui.speeds) setButtonSelected(button, rate === speed);
+    };
+    select(speed);
+    for (const { button, rate } of ui.speeds) {
+      this.addDisposer(onButtonClick(button, () => select(rate)));
+    }
+
+    const duration = durationMs(this.round) / 1000;
+    let previous = performance.now();
+    let finishAt = Infinity;
+    while (!skipped && previous < finishAt) {
+      await this.nextFrame();
+      const now = performance.now();
+      const rows = cursor.advance((now - previous) * speed);
+      previous = now;
+      ui.clock.setText((cursor.elapsed / 1000).toFixed(1) + 's  /  ' + duration + 's');
+      for (const row of rows) {
+        const message = cursor.message(row);
+        if (row.kind === 'end') {
+          ui.status.setText(message);
+          finishAt = now + 1100;
+        } else if (row.kind === 'damage' || row.kind === 'heal') {
+          const critical = row.kind === 'damage' && row.critical;
+          const color = row.kind === 'heal' ? '#80f9d4' : critical ? '#ffdc7f' : '#ff9386';
+          const prefix = row.kind === 'heal' ? '+' : critical ? 'CRIT -' : '-';
+          ui.change(row.targetId, row.hpAfter, prefix + row.amount, color);
+          ui.log(message, color);
+        } else {
+          ui.log(message, '#c6dcff');
+        }
+      }
+    }
+  }
+}

@@ -35,7 +35,7 @@ export class EditLoadoutCommand extends Command {
       }
       if (intent.type === 'start') {
         if (!draft.lock()) continue;
-        this.context.get(GameRequestsKey).request('Locked');
+        this.context.get(GameRequestsKey).request('Simulating');
         return;
       }
       if (intent.type === 'equip') draft.equip(intent.id);

@@ -66,6 +66,7 @@ describe('gameplay worker', () => {
     const report = await pending;
     expect(report).toEqual(runTournament(input));
     expect(session.report).toBe(report);
+    expect(Object.isFrozen(report.matches[0].rounds[0].rows)).toBe(true);
     expect(replies.filter(r => r.type === 'success')).toHaveLength(1);
     expect(onProgress.mock.calls.map(([p]) => p)).toEqual([
       ...[1, 2, 3].map(completed => ({ phase: 'main', completed, total: 3 })),
@@ -74,6 +75,19 @@ describe('gameplay worker', () => {
     checkCleanup();
     session.clear();
     expect(session.report).toBeUndefined();
+  });
+
+  it('keeps the previous seed across retry without retaining the report', async () => {
+    const { session, input, pending } = setup();
+    session.clear();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    const draws = [input.attemptSeed, input.attemptSeed + 1];
+    vi.stubGlobal('crypto', { getRandomValues: (buffer: Uint32Array) => buffer.fill(draws.shift()!) });
+    try {
+      expect(session.nextSeed()).toBe(input.attemptSeed + 1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('terminates on abort and ignores late success', async () => {

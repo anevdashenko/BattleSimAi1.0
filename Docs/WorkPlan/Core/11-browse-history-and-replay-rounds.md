@@ -10,6 +10,8 @@ Deliver [core §3.6](../../core.md) from recorded events alone.
 4. Render large sprites, tween bar widths toward clamped HP ratios, show floating actual deltas, critical indicators and fading event messages. Cancel obsolete bar tweens before starting new ones. Resolve text from messageKey and stored values. Handle frames crossing multiple hits and terminal rows with no damage.
 5. Skip or natural completion returns to the same list. Stop all tweens, destroy transient labels and remove frame subscriptions in disposers. Reopening always resets the cursor without consuming RNG or calling CombatService.
 
+Each replay starts at 2× and offers 1×, 2×, 4× and Skip. Place the player on the left and retain report order for AI pairs. Keep event targets bound to snapshot IDs. Show the terminal outcome for 1.1 seconds before returning.
+
 ## Acceptance
 
 Feed one fixture through small frames and one oversized frame. Assert identical terminal HP, event count and outcome. Replay an AI playoff, a zero-event-before-timeout round and a double KO. Repeated Skip must preserve list position and leave one active history command.

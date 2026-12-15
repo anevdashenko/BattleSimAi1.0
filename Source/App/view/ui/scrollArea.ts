@@ -5,6 +5,7 @@ export type ScrollArea = {
   /** Current vertical scroll in pixels. */
   scrollY: number;
   viewHeight: number;
+  setEnabled(enabled: boolean): void;
   setScrollY(y: number): void;
   setContentHeight(height: number): void;
   clipButton(bg: Phaser.GameObjects.Rectangle): void;
@@ -41,6 +42,7 @@ export function createScrollArea(scene: Phaser.Scene, options: ScrollAreaOptions
   container.setMask(mask);
 
   // No interactive zone on top: it would swallow pointerup on buttons inside the scroll area.
+  let enabled = true;
   let scrollY = 0;
   let contentHeight = 0;
 
@@ -56,7 +58,7 @@ export function createScrollArea(scene: Phaser.Scene, options: ScrollAreaOptions
   };
 
   const inside = (pointer: Phaser.Input.Pointer) =>
-    pointer.x >= originX && pointer.x < originX + width &&
+    enabled && pointer.x >= originX && pointer.x < originX + width &&
     pointer.y >= originY && pointer.y < originY + height;
   let moved = false;
   let drag: { pointer: Phaser.Input.Pointer; offset: number } | undefined;
@@ -92,6 +94,10 @@ export function createScrollArea(scene: Phaser.Scene, options: ScrollAreaOptions
       return scrollY;
     },
     viewHeight: height,
+    setEnabled(value) {
+      enabled = value;
+      end();
+    },
     setScrollY,
     setContentHeight(h: number) {
       contentHeight = Math.max(0, h);
@@ -103,7 +109,7 @@ export function createScrollArea(scene: Phaser.Scene, options: ScrollAreaOptions
       input.hitAreaCallback = (rect, dx, dy, obj) => {
         const y = bg.y - bg.displayOriginY + dy - scrollY;
         const x = bg.x - bg.displayOriginX + dx;
-        return y >= 0 && y < height && x >= 0 && x < width && contains(rect, dx, dy, obj);
+        return enabled && y >= 0 && y < height && x >= 0 && x < width && contains(rect, dx, dy, obj);
       };
     },
     isTap: () => !moved && scene.input.activePointer.getDistance() <= 10,

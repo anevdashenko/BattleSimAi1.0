@@ -1,3 +1,5 @@
+import { createAttemptSeed } from '@App/services/browserAttemptSeed';
+import { freezeReport } from '@App/services/tournamentReport';
 import type { TournamentProgress, TournamentReport } from '@App/services/TournamentService';
 import { createTournamentWorker } from '@App/workers/createTournamentWorker';
 import type { GameplayInput, RunMessage, WorkerReply } from '@App/workers/protocol';
@@ -42,6 +44,7 @@ function validReply(reply: WorkerReply, input: GameplayInput): boolean {
 
 /** One Game command owns one session. Clearing it also cancels a running attempt. */
 export class TournamentSessionService {
+  private lastSeed?: number;
   private nextJobId = 1;
   private cancel?: () => void;
   private current?: TournamentReport;
@@ -52,6 +55,15 @@ export class TournamentSessionService {
     return this.current;
   }
 
+  get completed(): TournamentReport {
+    if (!this.current) throw new Error('Tournament has not finished');
+    return this.current;
+  }
+
+  nextSeed(): number {
+    return createAttemptSeed(this.lastSeed);
+  }
+
   clear(): void {
     this.cancel?.();
     this.current = undefined;
@@ -59,6 +71,7 @@ export class TournamentSessionService {
 
   run(input: GameplayInput, { signal, onProgress }: Options = {}): Promise<TournamentReport> {
     this.clear();
+    this.lastSeed = input.attemptSeed;
     const jobId = this.nextJobId++;
     return new Promise((resolve, reject) => {
       if (signal?.aborted) return reject(signal.reason);
@@ -96,8 +109,8 @@ export class TournamentSessionService {
               fail(new TournamentWorkerError(data.reason, data.matchId));
               break;
             case 'success':
+              this.current = freezeReport(data.report);
               cleanup();
-              this.current = data.report;
               resolve(data.report);
               break;
           }

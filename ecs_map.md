@@ -17,6 +17,8 @@
 
 `features/loadout/loadoutSystem.ts` обрабатывает один запрос за обновление. `projectLoadout` выводит списки, затраты, остаток и валидность из выбранных ID и пула уровня. `LoadoutSessionService` вызывает `finishTick` и после отказа. При выходе черновик получает `TagDestroyed` перед последним `finishTick`.
 
+Команды показа используют готовый отчёт. Skip и повторный показ не меняют места и очки в ECS.
+
 ## Tournament
 
 В `features/tournament/components.ts` описаны данные отдельного мира на одну попытку турнира.
@@ -117,3 +119,7 @@ stepCombat → scheduleCombat (clock → stats → cooldown → effects) → cal
 ```
 
 Правила: `TagDestroyed` только через `destroySystem`; никаких ad-hoc `world.remove`; `Event*`/`Request*` — однотиковые сигналы внутри ECS, не команды; ECS-системы не стартуют команды.
+
+Island evaluation uses the existing tournament and combat worlds in summary mode. Fitness reads ComponentPoints through standings. Playoff points affect ordering only. The shared boss comparison reuses the same summary tournament in worker zero. Migration operates on ordered skill IDs between tournaments.
+
+ReplayCursor reads initialUnits and ordered BattleRow snapshots after the tournament. Playback creates no world and runs no systems.

@@ -22,7 +22,7 @@ function column(scene: Phaser.Scene, x: number, equipped: boolean) {
     },
   });
   const buttons = new Map<string, TextButton>();
-  const draw = (rows: readonly Row[], locked: boolean) => {
+  const draw = (rows: readonly Row[]) => {
     area.container.removeAll(true);
     buttons.clear();
     if (!rows.length) {
@@ -47,15 +47,12 @@ function column(scene: Phaser.Scene, x: number, equipped: boolean) {
         color: '#ffe18b', fontSize: '23px',
       }).setOrigin(0, 0.5);
       if (price.width > 164) price.setScale(164 / price.width);
-      if (!locked) {
-        icon.fillStyle(0x091734, 0.45).fillCircle(255, y, 24);
-        icon.fillStyle(0xffffff).fillRoundedRect(243, y - 3, 24, 6, 2);
-        if (!equipped) icon.fillRoundedRect(252, y - 12, 6, 24, 2);
-      }
+      icon.fillStyle(0x091734, 0.45).fillCircle(255, y, 24);
+      icon.fillStyle(0xffffff).fillRoundedRect(243, y - 3, 24, 6, 2);
+      if (!equipped) icon.fillRoundedRect(252, y - 12, 6, 24, 2);
       area.container.add([button.bg, button.label, icon, price]);
       area.clipButton(button.bg);
-      if (locked) button.bg.disableInteractive();
-      else if (row.affordable === false) {
+      if (row.affordable === false) {
         setButtonEnabled(button, false);
         price.setAlpha(0.55);
         icon.setAlpha(0.35);
@@ -98,18 +95,17 @@ export function buildLoadout(scene: Phaser.Scene, levelId: number, units: number
 
   function render(data: {
     available: readonly Row[]; equipped: readonly Row[]; spent: number; remaining: number;
-    locked: boolean; valid: boolean;
+    valid: boolean;
   }) {
     spent.setText('Spent: ' + data.spent);
     remaining.setText('Coins left: ' + data.remaining);
     for (const value of [spent, remaining]) value.setScale(Math.min(1, 295 / value.width));
     equippedTitle.setText('Equipped (' + data.equipped.length + ')');
-    available.draw(data.available, data.locked);
-    equipped.draw(data.equipped, data.locked);
-    hint.setText(data.locked ? 'Loadout locked' : !data.equipped.length ? 'Choose at least one skill'
+    available.draw(data.available);
+    equipped.draw(data.equipped);
+    hint.setText(!data.equipped.length ? 'Choose at least one skill'
       : data.valid ? 'Tap an equipped skill to remove it' : 'Invalid skill combination');
-    action.label.setText(data.locked ? 'Edit loadout' : 'Start');
-    setButtonEnabled(action, data.locked || data.valid);
+    setButtonEnabled(action, data.valid);
   }
   return {
     close, action, available, equipped, render,

@@ -1,9 +1,11 @@
 import { GameRequestsKey } from '@App/commands/contextKeys';
 import { EditLoadoutCommand } from '@App/commands/game/EditLoadoutCommand';
-import { ConfirmLoadoutCommand } from '@App/commands/game/ConfirmLoadoutCommand';
+import { RunTournamentCommand } from '@App/commands/game/RunTournamentCommand';
+import { ShowSummaryCommand } from '@App/commands/game/ShowSummaryCommand';
+import { ShowResultsCommand } from '@App/commands/game/ShowResultsCommand';
 import { StateCommand } from '@Infrastructure/command';
 
-export type GameState = 'Setup' | 'Locked';
+export type GameState = 'Setup' | 'Simulating' | 'Summary' | 'Results';
 
 export class GameStateCommand extends StateCommand<GameState> {
   constructor() {
@@ -12,7 +14,9 @@ export class GameStateCommand extends StateCommand<GameState> {
       requests: GameRequestsKey,
       states: {
         Setup: () => new EditLoadoutCommand(),
-        Locked: () => new ConfirmLoadoutCommand(),
+        Simulating: () => new RunTournamentCommand(),
+        Summary: () => new ShowSummaryCommand(),
+        Results: () => new ShowResultsCommand(),
       },
     });
   }

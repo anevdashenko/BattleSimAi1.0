@@ -1,3 +1,4 @@
+import { freezeReport } from '@App/services/tournamentReport';
 import type { Catalog } from '@App/config/content/catalog';
 import { validateLoadout, type Level } from '@App/config/content/levels';
 import type { Immutable } from '@App/config/content/schema';
@@ -42,14 +43,6 @@ type Report<T extends SeriesReport | SeriesSummary> = Immutable<{
 
 export type TournamentReport = Report<SeriesReport>;
 export type TournamentSummary = Report<SeriesSummary>;
-
-function freezeReport<T>(value: T): Immutable<T> {
-  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
-    for (const child of Object.values(value)) freezeReport(child);
-    Object.freeze(value);
-  }
-  return value as Immutable<T>;
-}
 
 export function runTournament(input: TournamentInput & { mode?: 'full' }, progress?: ProgressListener): TournamentReport;
 export function runTournament(input: TournamentInput & { mode: 'summary' }, progress?: ProgressListener): TournamentSummary;
@@ -131,20 +124,4 @@ export function runTournament(input: TournamentInput, progress?: ProgressListene
   return freezeReport({ levelId: level.id, attemptSeed, playerId, standings, matches, resolution });
 }
 
-export function selectHistory(report: TournamentReport) {
-  return report.matches;
-}
-
-export function selectPlayerMainMatches({ matches, playerId }: TournamentReport) {
-  return matches.filter(m => m.phase === 'main' && m.participantIds.includes(playerId)).map(m => {
-    const playerLeft = m.participantIds[0] === playerId;
-    return {
-      matchId: m.matchId,
-      opponentId: m.participantIds[playerLeft ? 1 : 0],
-      playerScore: playerLeft ? m.score.left : m.score.right,
-      opponentScore: playerLeft ? m.score.right : m.score.left,
-      result: m.outcome.kind === 'doubleLoss' ? 'doubleLoss' :
-        m.outcome.winnerId === playerId ? 'victory' : 'defeat',
-    } as const;
-  });
-}
+export { selectHistory, selectPlayerMainMatches } from '@App/services/tournamentReport';

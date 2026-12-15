@@ -22,6 +22,8 @@
 
 Состав сборки хранится в ECS. Остаток монет и списки навыков вычисляются из пула уровня и выбранных ID.
 
+Записывай результат турнира до показа анимаций. Skip отменяет только показ, а Retry сохраняет порядок навыков.
+
 ## Тесты и документация
 
 - vitest для чистой логики + ECS-систем + command helpers; `*.test.ts`; tested modules **no Phaser**.
@@ -29,6 +31,10 @@
 - `npm run build`, `npm test`; `__commandTree`.
 - `TagDestroyed`; `Event*`; `Request*`; `destroySystem`; **no `world.remove`** (ad-hoc); event cleanup + `destroySystem` last; **no swallow `CommandAbortedError`**.
 - **Default font for ALL labels:** `RoundsBlack` (`Assets/fonts/RoundsBlack.ttf`, `BootScene` `load.font('RoundsBlack','fonts/RoundsBlack.ttf','truetype')`, `FONT_FAMILY`, `gameTextStyle`, `GAME_TEXT_THEME`); `scene.add.text` только через `addGameText`; `waitForDefaultFont` перед `startRootCommand` + `SceneService.show`.
+- Для генератора используй отдельные потоки RNG для выборки, размножения и турниров. Сравнивай сборки по отсортированной копии ID навыков. Объединяй финалистов в порядке ID островов независимо от очередности ответов воркеров.
+
 - **Update `ecs_map.md` same change** every component/system; `Architecture.md`; `command_tree_architecture.md`; `code_rules.md`; `AGENTS.md`.
 - no servers left running; Windows `npm.cmd`; PowerShell no `&&`.
 - `noUnusedLocals`, `noUnusedParameters`, strict.
+
+- Для повтора используй ReplayCursor и сохранённые hpAfter. При возврате сохраняй раскрытый matchId и прокрутку.

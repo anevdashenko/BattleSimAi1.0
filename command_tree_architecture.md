@@ -20,12 +20,17 @@ RootCommand                         owns scene, navigation, pause, content, sele
     ├── BaseCommand                 scene Base
     │   └── SelectLevelCommand   manifest → selection → validation → Game
     └── GameCommand                 scene Game → session services
-        └── GameStateCommand         Setup ↔ Locked
+        └── GameStateCommand         Setup → Simulating → Summary → Results
             ├── EditLoadoutCommand
-            └── ConfirmLoadoutCommand
+            ├── RunTournamentCommand
+            ├── ShowSummaryCommand
+            │   └── PlayClashCommand   one per player main series
+            └── ShowResultsCommand
+                └── BrowseHistoryCommand
+                    └── PlayReplayCommand
 ```
 
-Both scene commands show their scene via `SceneService`. `SelectLevelCommand` owns the grid, retries failed loads and requests Game after successful validation. `GameCommand` registers `TournamentSessionKey`, `LoadoutSessionKey` and `GameRequestsKey` for one visit. Start requests Locked only after ECS validation. Edit loadout resets the lock before requesting Setup. Exiting disposes both sessions and removes all three keys. Feature logic is added as child commands of the relevant scene command.
+Both scene commands show their scene via `SceneService`. `SelectLevelCommand` owns the grid, retries failed loads and requests Game after successful validation. `GameCommand` registers `TournamentSessionKey`, `LoadoutSessionKey` and `GameRequestsKey` for one visit. Start requests Simulating after ECS validation. RunTournamentCommand records completion before Summary. Skip aborts the current clash via an external signal and ends the sequence. Retry clears the report and resets the lock before requesting Setup. Exiting disposes both sessions and removes all three keys. Feature logic is added as child commands of the relevant scene command.
 
 ## 2. Principles
 
@@ -240,6 +245,8 @@ Tournament orchestration uses the pure `runTournament` driver. The UI receives s
 - ECS systems do not start commands and do not know about them.
 - **`TagDestroyed`; `Event*`; `Request*`.** `Event*`/`Request*` are one-tick in-world signals (not commands); order: feature systems → event consumers → `eventCleanup` (`GAME_EVENT_KEYS`) → **`destroySystem` last**. **Only `TagDestroyed` despawns; no ad-hoc `world.remove`.** `Event*`/`Request*` inside ECS are **not commands**.
 
+The single-island generator is a synchronous computation outside the command tree. The owning command awaits `this.wait(pool.run(input, { signal: this.signal, onProgress }))`. IslandPoolService terminates every worker on cancellation, failure, shortage or success. Starting a new job cancels its predecessor.
+
 ## 10. Structure and naming
 
 ```
@@ -275,3 +282,5 @@ Source/
 | `put` + `addDisposer(remove)` for temporary data | Leave garbage in the context after the command completes |
 | Small command with a descriptive name | A "god" command for the whole screen with all the logic |
 | View only builds objects | Service calls / domain logic in scenes |
+
+BrowseHistoryCommand holds the pause and keeps its list mounted while awaiting PlayReplayCommand. Each parent suspends input until its child returns.

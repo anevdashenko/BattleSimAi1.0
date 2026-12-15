@@ -13,8 +13,6 @@ Implement [core §3.2](../../core.md) in GameCommand after showing Game. Introdu
 
 With budget 10, equip costs 6 and 4, reject another 1 and duplicate 4, remove 6 and re-add it last. Verify a locked draft rejects stale clicks. Scroll one column and check the other stays still.
 
-## Implemented stage boundary
+## Integration
 
-The current flow is Setup → Locked → Setup. Start validates and locks the draft. ConfirmLoadoutCommand reads the locked input and shows a read-only confirmation. Edit loadout unlocks the existing draft. X exits either state. No worker starts and no completion is awarded here.
-
-In step 10 replace Locked with Simulating, Summary and Results as their commands become available. Add the attempt seed to the copied input from LoadoutSessionService.lockedInput(). Retry should clear the tournament session and reset the draft before requesting Setup.
+Step 10 replaced the temporary confirmation. Start locks the draft and requests Simulating. Retry restores the same draft via RequestResetLoadout.
