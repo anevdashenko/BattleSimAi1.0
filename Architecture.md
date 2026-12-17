@@ -152,6 +152,6 @@ npm run test:watch
 
 Tests: `Source/**/*.test.ts`; `vite.config.ts` `test.environment=node`, aliases shared; `tsc` typechecks tests too; tested modules must not import Phaser.
 
-Watch Battles opens a paused history browser over the completed report. Each replay owns a fresh ReplayCursor and advances it with scaled frame deltas. Only display order changes when the player was on the right.
+Watch Battles opens a paused history browser over the completed report that lists only matches involving the player. Each replay owns a fresh ReplayCursor and advances it with scaled frame deltas. Only display order changes when the player was on the right. After the terminal row the finished log stays scrollable and the replay closes only through its Close button. Replay numbers are shown with one decimal place.
 
 [Prototype verification](Docs/WorkPlan/Core/16-verify-the-complete-prototype.md) covers worker parity, replay, editor writes and measured browser performance.

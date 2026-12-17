@@ -58,7 +58,7 @@ Original short rules from `code_rules.md` (kept verbatim):
 
 ### View / UI
 
-- History holds a pause while open. Replay runs on a separate visual clock over frozen round rows.
+- History holds a pause while open and lists only the player's matches. Replay runs on a separate visual clock over frozen round rows, shows numbers with one decimal, and stays open with a scrollable log until Close.
 
 - View (`Source/App/view/`) only builds Phaser objects: empty host scenes, UI wrappers (`ui/`). No logic, no service calls, no `onClick` handlers with logic.
 - Screen command pattern: `wait(sceneService.show(...))` → build UI → put handles in context → `await this.waitFor(r => onButtonClick(button, r))` → react / `runChild` / `navigation.request(...)`.

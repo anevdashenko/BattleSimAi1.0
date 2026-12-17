@@ -5,6 +5,7 @@ import { selectHistory } from '@App/services/tournamentReport';
 import { buildHistory, type HistoryItem } from '@App/view/ui/history';
 import { onButtonClick } from '@App/view/ui/textButton';
 import { Command } from '@Infrastructure/command';
+import { oneDecimal } from '@Infrastructure/format';
 
 function describe(match: HistoryMatch, playerId: string, selected?: string): HistoryItem[] {
   const { matchId: id, participantIds: [a, b], score, outcome } = match;
@@ -20,7 +21,7 @@ function describe(match: HistoryMatch, playerId: string, selected?: string): His
     const winner = round.outcome.kind === 'winner' ? round.outcome.winnerId : undefined;
     items.push({
       id, player, round: index, title: `Play round ${index + 1}   /   ${resultText(winner)}`,
-      detail: reasons[round.reason] + '   /   ' + durationMs(round) / 1000 + 's',
+      detail: reasons[round.reason] + '   /   ' + oneDecimal(durationMs(round) / 1000) + 's',
     });
   });
   return items;

@@ -60,7 +60,7 @@ Each level file defines:
 		• Main Menu: Returns to the level grid.
 6. Match History Browser & Detailed Replay Player:
 	• Match List Window: Displays a scrollable list of all simulated tournament matches, showing the two combatants (Unit A vs Unit B) and the series outcome/score. The player can freely select any match/round they want to inspect.
-	• Detailed Replay Player: Clicking an entry launches the visual combat playback for that battle—featuring large unit sprites, animated health bars, floating damage numbers, pop-up/fade-out event text logs, and a Skip button to return to the match list.
+	• Detailed Replay Player: Clicking an entry launches the visual combat playback for that battle—featuring large unit sprites, animated health bars, floating damage numbers, pop-up/fade-out event text logs, a Skip button that jumps to the terminal row, and a Close button that appears only after playback ends. The finished log stays scrollable until the player closes the replay.
 
 4. Gameplay & ECS Simulation Engine
 

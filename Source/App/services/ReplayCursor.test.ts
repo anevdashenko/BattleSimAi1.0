@@ -38,7 +38,7 @@ describe('ReplayCursor', () => {
       expect(cursor.elapsed).toBe(200);
       expect(cursor.hp).toEqual(round.finalHp);
       expect(cursor.outcome).toEqual(round.outcome);
-      expect(cursor.message(round.rows[1])).toBe('player takes 10 critical damage');
+      expect(cursor.message(round.rows[1])).toBe('player takes 10.0 critical damage');
     }
   });
 
@@ -63,7 +63,16 @@ describe('ReplayCursor', () => {
         skillId: 'drain', targetId: 'left', requested: 5, amount: 1, hpAfter: 10 },
       ...round.rows.slice(1).map(row => ({ ...row, sequence: row.sequence + 1 })),
     ], initialUnits: [{ ...round.initialUnits[0], hp: 9 }, round.initialUnits[1]] });
-    expect(cursor.advance(100).map(row => cursor.message(row))).toEqual(['ai-1 drain applied', 'ai-1 +1 lifesteal']);
+    expect(cursor.advance(100).map(row => cursor.message(row))).toEqual(['ai-1 drain applied', 'ai-1 +1.0 lifesteal']);
     expect(cursor.hp.left).toBe(10);
+  });
+
+  it('rounds displayed amounts to a single decimal place', () => {
+    const cursor = new ReplayCursor(round);
+    const row = { ...hit, sequence: 4, sourceId: 'left', targetId: 'right' };
+    expect(cursor.message({ ...row, amount: 7.56, critical: false, messageKey: 'damage' }))
+      .toBe('player takes 7.6 damage');
+    expect(cursor.message({ ...row, sequence: 5, kind: 'dot', messageKey: 'bleed', amount: 0.25 }))
+      .toBe('player bleeds 0.3');
   });
 });

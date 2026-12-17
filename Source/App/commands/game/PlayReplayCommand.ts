@@ -3,6 +3,9 @@ import { durationMs, ReplayCursor, type ReplayRound } from '@App/services/Replay
 import { buildReplay } from '@App/view/ui/replay';
 import { onButtonClick, setButtonSelected } from '@App/view/ui/textButton';
 import { Command } from '@Infrastructure/command';
+import { oneDecimal } from '@Infrastructure/format';
+
+type Rows = ReturnType<ReplayCursor['advance']>;
 
 export class PlayReplayCommand extends Command {
   constructor(private readonly round: ReplayRound, private readonly roundNumber: number) {
@@ -28,14 +31,10 @@ export class PlayReplayCommand extends Command {
     }
 
     const duration = durationMs(this.round) / 1000;
+    const clock = () => oneDecimal(cursor.elapsed / 1000) + 's  /  ' + oneDecimal(duration) + 's';
     let previous = performance.now();
     let finishAt = Infinity;
-    while (!skipped && previous < finishAt) {
-      await this.nextFrame();
-      const now = performance.now();
-      const rows = cursor.advance((now - previous) * speed);
-      previous = now;
-      ui.clock.setText((cursor.elapsed / 1000).toFixed(1) + 's  /  ' + duration + 's');
+    const show = (rows: Rows, now: number) => {
       for (const row of rows) {
         const message = cursor.message(row);
         if (row.kind === 'end') {
@@ -46,12 +45,30 @@ export class PlayReplayCommand extends Command {
           const shielded = row.kind === 'shield';
           const color = row.kind === 'heal' ? '#80f9d4' : critical ? '#ffdc7f' : shielded ? '#7fd0ff' : '#ff9386';
           const prefix = row.kind === 'heal' ? '+' : critical ? 'CRIT -' : '-';
-          ui.change(row.targetId, row.hpAfter, prefix + row.amount, color);
+          ui.change(row.targetId, row.hpAfter, prefix + oneDecimal(row.amount), color);
           ui.log(message, color);
         } else {
           ui.log(message, '#c6dcff');
         }
       }
+    };
+
+    while (!skipped && previous < finishAt) {
+      await this.nextFrame();
+      const now = performance.now();
+      const rows = cursor.advance((now - previous) * speed);
+      previous = now;
+      ui.clock.setText(clock());
+      show(rows, now);
     }
+    if (skipped) {
+      // Jump straight to the terminal row so the final state and log are complete.
+      show(cursor.advance(durationMs(this.round)), performance.now());
+      ui.clock.setText(clock());
+    }
+
+    // Playback never closes itself: the player scrolls the finished log and closes it.
+    ui.finish();
+    await this.waitFor<void>(resolve => onButtonClick(ui.close, () => resolve()));
   }
 }

@@ -1,4 +1,5 @@
 import type { TournamentReport } from '@App/services/TournamentService';
+import { oneDecimal } from '@Infrastructure/format';
 
 export type HistoryMatch = TournamentReport['matches'][number];
 export type ReplayRound = HistoryMatch['rounds'][number];
@@ -48,10 +49,10 @@ export class ReplayCursor {
         const name = (row.skillId ?? row.modifierId).split(':').at(-1);
         return [this.names[row.targetId], name, row.messageKey].join(' ');
       }
-      case 'damage': return this.names[row.targetId] + ' takes ' + row.amount + (row.messageKey === 'critical' ? ' critical damage' : ' damage');
-      case 'dot': return this.names[row.targetId] + ' bleeds ' + row.amount;
-      case 'shield': return this.names[row.targetId] + ' absorbs ' + row.amount + ' with the energy shield';
-      case 'heal': return this.names[row.targetId] + ' +' + row.amount + ' ' + row.messageKey;
+      case 'damage': return this.names[row.targetId] + ' takes ' + oneDecimal(row.amount) + (row.messageKey === 'critical' ? ' critical damage' : ' damage');
+      case 'dot': return this.names[row.targetId] + ' bleeds ' + oneDecimal(row.amount);
+      case 'shield': return this.names[row.targetId] + ' absorbs ' + oneDecimal(row.amount) + ' with the energy shield';
+      case 'heal': return this.names[row.targetId] + ' +' + oneDecimal(row.amount) + ' ' + row.messageKey;
       case 'end': return reasons[row.messageKey] + '  /  ' + resultText(row.winnerId);
     }
   }
