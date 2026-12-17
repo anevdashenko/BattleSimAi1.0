@@ -50,6 +50,9 @@ export class PlayReplayCommand extends Command {
         if (row.kind === 'end') {
           ui.status.setText(message);
           finishAt = now + 1100;
+        } else if (row.kind === 'capacity') {
+          ui.capacity(row.targetId, row.hpAfter, row.maxHp);
+          ui.log(message, logColor(row));
         } else if (row.kind === 'damage' || row.kind === 'heal' || row.kind === 'dot' || row.kind === 'shield') {
           const critical = row.kind === 'damage' && row.critical;
           const color = logColor(row);
@@ -75,7 +78,7 @@ export class PlayReplayCommand extends Command {
       const rows = cursor.seek(progress * durationMs(this.round), ui.logSize);
       ui.clock.setText(clock());
       ui.status.setText(cursor.outcome ? cursor.message(this.round.rows.at(-1)!) : '');
-      ui.review(cursor.hp, rows.map(row => ({ text: cursor.message(row), color: logColor(row) })));
+      ui.review(cursor.hp, cursor.maxHp, rows.map(row => ({ text: cursor.message(row), color: logColor(row) })));
     };
     this.addDisposer(ui.finish(seek));
     seek(1);

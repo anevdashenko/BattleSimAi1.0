@@ -55,6 +55,7 @@ export function applyDamageSystem(world: GameWorld, rng: Rng) {
     }
     target.ComponentHealth = Math.max(0, before - requested);
     const skillId = hit.ComponentOriginSkillId;
+    if (target.ComponentDamageTaken !== undefined) target.ComponentDamageTaken += before - target.ComponentHealth;
     if (absorbed > 0) {
       emitCombat(world, {
         kind: 'shield', messageKey: 'shield', sourceId, targetId, skillId,

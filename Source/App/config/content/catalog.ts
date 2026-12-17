@@ -10,6 +10,10 @@ export const files = {
 } as const;
 
 const runtimeKeys = {
+  HealthBelow: 'ComponentHealthBelow',
+  ElapsedTime: 'ComponentElapsedTime',
+  DamageTakenThreshold: 'ComponentDamageTakenThreshold',
+  OnTrigger: 'ComponentOnTrigger',
   Cooldown: 'ComponentCooldown',
   Effects: 'ComponentEffects',
   StatModifier: 'ComponentStatModifier',
@@ -29,6 +33,7 @@ function uniqueComponents(entries: { component_id: string }[], ctx: z.Refinement
 const effect = z.object({
   target: z.enum(['self', 'enemy']),
   components: z.array(z.discriminatedUnion('component_id', [
+    z.object({ component_id: z.literal('StatModifier'), params: modifier }).strict(),
     z.object({ component_id: z.literal('DamageEffect'), params: z.object({}).strict() }).strict(),
     z.object({
       component_id: z.literal('HealEffect'),
@@ -36,8 +41,9 @@ const effect = z.object({
     }).strict(),
   ])).min(1).superRefine(uniqueComponents),
 }).strict().superRefine((entry, ctx) => {
+  if (entry.components.length > 1) issue(ctx, ['components'], 'Expected one effect payload');
   entry.components.forEach(({ component_id }, i) => {
-    const target = component_id === 'HealEffect' ? 'self' : 'enemy';
+    const target = component_id === 'DamageEffect' ? 'enemy' : 'self';
     if (entry.target !== target) issue(ctx, ['components', i], `Expected target ${target}`);
   });
 }).transform(entry => ({
@@ -47,6 +53,19 @@ const effect = z.object({
 
 const skill = z.object({
   components: z.array(z.discriminatedUnion('component_id', [
+    z.object({
+      component_id: z.literal('HealthBelow'), params: z.object({ ratio: z.number().gt(0).lt(1) }).strict(),
+    }).strict(),
+    z.object({
+      component_id: z.literal('ElapsedTime'), params: z.object({ ms: positive }).strict(),
+    }).strict(),
+    z.object({
+      component_id: z.literal('DamageTakenThreshold'), params: z.object({ amount: positive }).strict(),
+    }).strict(),
+    z.object({
+      component_id: z.literal('OnTrigger'),
+      params: z.object({ ids: z.array(identifier).min(1).refine(ids => new Set(ids).size === ids.length, 'Duplicate template') }).strict(),
+    }).strict(),
     z.object({
       component_id: z.literal('Cooldown'), params: z.object({ ms: positive }).strict(),
     }).strict(),
@@ -59,6 +78,10 @@ const skill = z.object({
   ])).min(1).superRefine(uniqueComponents),
 }).strict().superRefine(({ components }, ctx) => {
   const keys = new Set(components.map(c => c.component_id));
+  const conditions = Number(keys.has('HealthBelow')) + Number(keys.has('ElapsedTime')) + Number(keys.has('DamageTakenThreshold'));
+  if (conditions !== Number(keys.has('OnTrigger')) || (conditions && components.length !== 2)) {
+    issue(ctx, ['components'], 'A form requires one condition and OnTrigger only');
+  }
   if (keys.has('Cooldown') !== keys.has('Effects')) {
     issue(ctx, ['components'], 'Active skills require both Cooldown and Effects');
   }
@@ -68,6 +91,14 @@ function skillSchema(tickMs: number) {
   return skill.transform(({ components }) => ({
     components: components.map(c => {
       switch (c.component_id) {
+        case 'ElapsedTime':
+          return { key: runtimeKeys.ElapsedTime, params: { ticks: Math.ceil(c.params.ms / tickMs) } };
+        case 'HealthBelow':
+          return { key: runtimeKeys.HealthBelow, params: c.params };
+        case 'DamageTakenThreshold':
+          return { key: runtimeKeys.DamageTakenThreshold, params: c.params };
+        case 'OnTrigger':
+          return { key: runtimeKeys.OnTrigger, params: c.params };
         case 'Cooldown':
           return { key: runtimeKeys.Cooldown, params: { ticks: Math.ceil(c.params.ms / tickMs) } };
         case 'Effects':
@@ -90,9 +121,12 @@ export type Catalog = Immutable<{
 export function readCatalog(input: { game: unknown; skills: unknown; effects: unknown }): Result<Catalog> {
   const effects = read(z.record(identifier, effect), input.effects, files.effects);
   if (!effects.ok) return effects;
-  const checkRefs = (ids: string[], ctx: z.RefinementCtx, path: (string | number)[]) => {
+  const checkRefs = (ids: string[], ctx: z.RefinementCtx, path: (string | number)[], form = false) => {
     ids.forEach((id, i) => {
       if (!Object.hasOwn(effects.value, id)) issue(ctx, [...path, i], `Unknown effect ${id}`);
+      else if ((effects.value[id].components[0].key === runtimeKeys.StatModifier) !== form) {
+        issue(ctx, [...path, i], form ? 'Expected a stat modifier' : 'Cannot cast a form modifier');
+      }
     });
   };
   const game = read(gameSchema.superRefine(({ unit }, ctx) => {
@@ -102,6 +136,7 @@ export function readCatalog(input: { game: unknown; skills: unknown; effects: un
 
   const blueprint = skillSchema(game.value.tick_ms).superRefine(({ components }, ctx) => {
     components.forEach((c, i) => {
+      if (c.key === runtimeKeys.OnTrigger) checkRefs(c.params.ids, ctx, ['components', i, 'params', 'ids'], true);
       if (c.key === runtimeKeys.Effects) checkRefs(c.params.ids, ctx, ['components', i, 'params', 'ids']);
     });
   });

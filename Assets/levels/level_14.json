@@ -1,0 +1,30 @@
+{
+  "id": 14,
+  "participants": 6,
+  "points": 2,
+  "best_of": 5,
+  "root": "strike",
+  "nodes": [
+    {"id":"strike","x":0,"y":0},
+    {"id":"last_stand","x":-175,"y":-95},
+    {"id":"second_heart","x":175,"y":-95},
+    {"id":"battle_rhythm","x":0,"y":195},
+    {"id":"hardening","x":175,"y":95},
+    {"id":"awakening","x":-175,"y":95},
+    {"id":"drain","x":-175,"y":-290},
+    {"id":"mend","x":175,"y":290},
+    {"id":"iron_will","x":-175,"y":290}
+  ],
+  "edges": [
+    ["strike","last_stand"], ["strike","second_heart"], ["strike","battle_rhythm"],
+    ["strike","hardening"], ["strike","awakening"], ["last_stand","drain"],
+    ["awakening","iron_will"], ["hardening","mend"], ["battle_rhythm","mend"]
+  ],
+  "opponents": [
+    ["strike","last_stand","drain"],
+    ["strike","second_heart","last_stand"],
+    ["strike","battle_rhythm","mend"],
+    ["strike","hardening","mend"],
+    ["strike","awakening","iron_will"]
+  ]
+}

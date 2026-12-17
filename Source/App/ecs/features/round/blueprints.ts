@@ -7,6 +7,7 @@ const knownComponentKeys = new Set<keyof Entity>([
   'ComponentCooldown', 'ComponentEffects',
   'ComponentSequence', 'ComponentSourceId', 'ComponentTargetId', 'ComponentOriginSkillId',
   'ComponentDamageEffect', 'ComponentHealEffect', 'ComponentStatModifier',
+  'ComponentHealthBelow', 'ComponentElapsedTime', 'ComponentDamageTakenThreshold', 'ComponentOnTrigger',
   'TagBleedAttack',
 ]);
 
@@ -31,6 +32,18 @@ export function createCombatBlueprints(catalog: Catalog) {
       const components: Entity[] = [];
       for (const c of catalog.skills[id].components) {
         switch (c.key) {
+          case 'ComponentHealthBelow':
+            components.push({ ComponentHealthBelow: c.params.ratio });
+            break;
+          case 'ComponentElapsedTime':
+            components.push({ ComponentElapsedTime: c.params.ticks });
+            break;
+          case 'ComponentDamageTakenThreshold':
+            components.push({ ComponentDamageTakenThreshold: c.params.amount });
+            break;
+          case 'ComponentOnTrigger':
+            components.push({ ComponentOnTrigger: [...c.params.ids] });
+            break;
           case 'ComponentCooldown':
             components.push({ ComponentCooldown: { elapsedTicks: 0, ticks: c.params.ticks } });
             break;

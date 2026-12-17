@@ -114,7 +114,7 @@ describe('content contracts', () => {
   });
 
   it('checks effect references on both skills and units', () => {
-    expect(readCatalog({ ...data, effects: { restore: effects.restore } })).toMatchObject({
+    expect(readCatalog({ ...data, skills: { strike: skills.strike }, effects: { restore: effects.restore } })).toMatchObject({
       ok: false, issues: [{ file: 'configs/skills.json', path: '$.strike.components[1].params.ids[0]' }],
     });
     const unit = { ...game.unit, effects: ['toString'] };

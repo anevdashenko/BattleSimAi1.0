@@ -1,3 +1,4 @@
+import { emitCombat } from '@App/ecs/features/round/events';
 import type { GameWorld } from '@App/ecs/world';
 
 /**
@@ -18,5 +19,9 @@ export function maxHealthSystem(world: GameWorld): void {
     unit.ComponentHealth = next > previous
       ? unit.ComponentHealth + (next - previous)
       : Math.min(unit.ComponentHealth, next);
+    if (unit.ComponentEntityId && world.with('ComponentNextEventSequence').first) {
+      emitCombat(world, { kind: 'capacity', messageKey: 'maxHp', targetId: unit.ComponentEntityId.id,
+        hpAfter: unit.ComponentHealth, maxHp: next });
+    }
   }
 }

@@ -80,6 +80,8 @@ Original short rules from `code_rules.md` (kept verbatim):
 
 - Use `runSeries` for Best-of-X. Pass the same attempt seed to all pairings in a tournament. Keep scoring in `scoreRoundSystem` and tournament points separate.
 
+- Second forms trigger once per round after damage and before healing. Apply their modifiers on the next tick. Replay both current and maximum HP.
+
 - Combat uses a fresh world via `initializeRound` and round-local IDs. Only units currently carry base/current stats. Timed modifiers are ECS-only. JSON passives are permanent. `stepCombat` owns `finishTick`, including on the terminal tick.
 
 - Simulation logic lives in ECS (miniplex under `Source/App/ecs/`), not views. Portable helpers under `Source/Infrastructure/ecs/` (no `@App` imports).

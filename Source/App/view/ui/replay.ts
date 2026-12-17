@@ -43,9 +43,11 @@ export function buildReplay(scene: Phaser.Scene, number: number, fighters: Fight
     ui.panel.add([track, bar, sprite]);
     const hp = ui.label(x, 411, '', 24);
     const deltas = labels(3, 32);
-    function health(value: number, animate: boolean) {
-      hp.setText(oneDecimal(value) + ' / ' + oneDecimal(unit.maxHp) + ' HP');
-      const scaleX = Math.max(0, Math.min(1, value / unit.maxHp));
+    let maximum = unit.maxHp;
+    function health(value: number, animate: boolean, cap = maximum) {
+      maximum = cap;
+      hp.setText(oneDecimal(value) + ' / ' + oneDecimal(maximum) + ' HP');
+      const scaleX = Math.max(0, Math.min(1, value / maximum));
       scene.tweens.killTweensOf(bar);
       if (animate) scene.tweens.add({ targets: bar, scaleX, duration: 130 });
       else bar.scaleX = scaleX;
@@ -72,14 +74,17 @@ export function buildReplay(scene: Phaser.Scene, number: number, fighters: Fight
     log(text: string, color: string) {
       show(lines, 360, 1060, 36, text, color, false);
     },
+    capacity(id: string, hp: number, maxHp: number) {
+      views.get(id)!.health(hp, true, maxHp);
+    },
     change(id: string, hp: number, text: string, color: string) {
       const view = views.get(id)!;
       view.health(hp, true);
       show(view.deltas, view.x, 562, 42, text, color, true);
     },
     logSize: lines.length,
-    review(hp: Record<string, number>, entries: LogEntry[]) {
-      for (const [id, view] of views) view.health(hp[id], false);
+    review(hp: Record<string, number>, maxHp: Record<string, number>, entries: LogEntry[]) {
+      for (const [id, view] of views) view.health(hp[id], false, maxHp[id]);
       lines.forEach((line, i) => {
         const entry = entries[i];
         line.setAlpha(entry ? 1 : 0);

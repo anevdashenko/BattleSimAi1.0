@@ -145,5 +145,35 @@
         "params": { "operation": "Multiplicative", "modifiers": { "CooldownMultiplier": 0.85, "DamageMultiplier": 0.9 } }
       }
     ]
+  },
+  "last_stand": {
+    "components": [
+      {"component_id": "HealthBelow", "params": {"ratio": 0.3}},
+      {"component_id": "OnTrigger", "params": {"ids": ["power_150"]}}
+    ]
+  },
+  "second_heart": {
+    "components": [
+      {"component_id": "HealthBelow", "params": {"ratio": 0.4}},
+      {"component_id": "OnTrigger", "params": {"ids": ["health_20"]}}
+    ]
+  },
+  "battle_rhythm": {
+    "components": [
+      {"component_id": "ElapsedTime", "params": {"ms": 6000}},
+      {"component_id": "OnTrigger", "params": {"ids": ["quick_80"]}}
+    ]
+  },
+  "hardening": {
+    "components": [
+      {"component_id": "DamageTakenThreshold", "params": {"amount": 60}},
+      {"component_id": "OnTrigger", "params": {"ids": ["health_12", "damage_2"]}}
+    ]
+  },
+  "awakening": {
+    "components": [
+      {"component_id": "ElapsedTime", "params": {"ms": 10000}},
+      {"component_id": "OnTrigger", "params": {"ids": ["power_150"]}}
+    ]
   }
 }

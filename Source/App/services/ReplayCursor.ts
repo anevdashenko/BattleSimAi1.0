@@ -19,10 +19,12 @@ export function durationMs(round: ReplayRound) {
 export class ReplayCursor {
   private index = 0;
   elapsed = 0;
+  readonly maxHp: Record<string, number>;
   readonly hp: Record<string, number>;
   private readonly names: Record<string, string>;
 
   constructor(private readonly round: ReplayRound) {
+    this.maxHp = Object.fromEntries(round.initialUnits.map(u => [u.id, u.maxHp]));
     this.hp = Object.fromEntries(round.initialUnits.map(u => [u.id, u.hp]));
     this.names = Object.fromEntries(round.initialUnits.map(u => [u.id, u.participantId]));
   }
@@ -36,7 +38,10 @@ export class ReplayCursor {
     if (timeMs < this.elapsed) {
       this.index = 0;
       this.elapsed = 0;
-      for (const unit of this.round.initialUnits) this.hp[unit.id] = unit.hp;
+      for (const unit of this.round.initialUnits) {
+        this.hp[unit.id] = unit.hp;
+        this.maxHp[unit.id] = unit.maxHp;
+      }
     }
     this.moveTo(Math.max(0, timeMs));
     const end = this.index - (this.outcome ? 1 : 0);
@@ -54,12 +59,15 @@ export class ReplayCursor {
     const rows = this.round.rows;
     while (this.index < rows.length && rows[this.index].timeMs <= this.elapsed) {
       const row = rows[this.index++];
+      if (row.kind === 'capacity') this.maxHp[row.targetId] = row.maxHp;
       if ('hpAfter' in row) this.hp[row.targetId] = row.hpAfter;
     }
   }
 
   message(row: Row): string {
     switch (row.kind) {
+      case 'form': return this.names[row.sourceId] + ' activated ' + row.skillId.replaceAll('_', ' ');
+      case 'capacity': return this.names[row.targetId] + ' max HP ' + oneDecimal(row.maxHp);
       case 'cast': return this.names[row.sourceId] + ' casts ' + row.skillId.split(':').at(-1);
       case 'modifier': {
         const name = (row.skillId ?? row.modifierId).split(':').at(-1);

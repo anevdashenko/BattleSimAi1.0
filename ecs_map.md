@@ -62,6 +62,9 @@
 | vitals | `ComponentHealth`, `ComponentMaxHealth` | Текущие и максимальные HP юнита |
 | stats | `ComponentBaseStats`, `ComponentCurrentStats` | Независимые словари юнита до и после пересчёта |
 | stats | `ComponentRemainingTicks` | Число оставшихся применений временного модификатора. Отсутствует у постоянных |
+| skills | `ComponentHealthBelow`, `ComponentElapsedTime`, `ComponentDamageTakenThreshold` | Одно условие формы — доля HP, тик раунда или суммарная потеря HP |
+| skills | `ComponentDamageTaken` | Потери HP юнита от ударов и кровотечения после щита, без вычета лечения |
+| skills | `ComponentOnTrigger`, `TagTriggered`, `EventFormTriggered` | Список ID модификаторов, отметка до конца раунда и сигнал на один тик |
 | skills | `EventActivated` | Однотиковый сигнал готовности навыка |
 | bleed | `TagBleedAttack`, `TagDamageOverTime`, `ComponentDamageOverTime` | Владение скиллом кровотечения, признак DoT-удара и живой экземпляр периодического урона |
 | shield | `ComponentShield`, `ComponentShieldRecharge` | Текущий заряд щита на юните и окно перезарядки после пробития |
@@ -92,6 +95,7 @@
 - `bleed/bleedSystem` продвигает живые `ComponentDamageOverTime` и каждые `BleedIntervalTicks` спавнит DoT-удар с предзаписанным `ComponentConfirmedDamage` (без броска RNG) и `TagDamageOverTime`; по истечении `BleedDurationTicks` экземпляр получает `TagDestroyed`.
 - `effects/instantiateEffectsSystem` сортирует активации по ID участника и навыка, создаёт эффекты навыка и затем юнита с сохранением повторов, снимает сигнал. Цель определяется правилом self или enemy.
 
+- `skills/formSystems.ts` — `checkFormsSystem` проверяет живых после урона до лечения. `activateFormsSystem` создаёт модификаторы владельца по ID из effects.json в порядке владельца и выбора. Пересчёт со следующего тика. Строка `form` сообщает о срабатывании, `capacity` из maxHealthSystem хранит оба значения HP.
 - `effects/resolveEffects.ts` содержит `calculateDamageSystem` (бросок и крит; DoT с предзаписанным уроном пропускается), `applyDamageSystem` (поглощение щитом со строкой `shield`, списание HP, ветка `dot` без вампиризма, триггер кровотечения по `TagBleedAttack` через `rng.chance(BleedChance)` — только от обычного урона, и создание лечения от расчётного урона) и `healingSystem` (лечение выживших до максимума HP).
 - `round/roundOutcomeSystem` проверяет KO перед лимитом тиков. При равенстве HP на лимите или двойном KO оба проигрывают.
 - `round/events.ts` содержит `collectEventsSystem`. События копируются по порядку до удаления сущностей, включая помеченные `TagDestroyed`. В режиме summary копирование пропускается.
@@ -120,7 +124,7 @@
 ## Tick pipeline
 
 ```
-stepCombat → scheduleCombat (clock → stats → cooldown → shield → bleed → effects) → calculate damage → apply damage → heal → outcome → optional event collection → finishTick (event cleanup → destroySystem LAST)
+stepCombat → scheduleCombat (clock → stats → cooldown → shield → bleed → effects) → calculate damage → apply damage → checkFormsSystem → activateFormsSystem → heal → outcome → optional event collection → finishTick (event cleanup → destroySystem LAST)
 ```
 
 Правила: `TagDestroyed` только через `destroySystem`; никаких ad-hoc `world.remove`; `Event*`/`Request*` — однотиковые сигналы внутри ECS, не команды; ECS-системы не стартуют команды.

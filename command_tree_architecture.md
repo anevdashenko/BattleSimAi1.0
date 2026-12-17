@@ -246,6 +246,8 @@ The development branch replaces the level grid while `EditorKey` is present. Ope
 
 Game children access `this.context.get(TournamentSessionKey)`. Await `this.wait(session.run(input, { signal: this.signal, onProgress }))`. Calling `session.clear()` at Retry drops the report and cancels any in-flight job. Game exit disposes the session. A successful child leaves its report available to sibling states. Worker code never starts commands.
 
+PlayReplayCommand renders recorded form activations and HP cap changes. ReplayCursor restores both HP values when seeking.
+
 ## 9. Relation to ECS
 
 Tournament orchestration uses the pure `runTournament` driver. The UI receives standings and match projections from its report. Playoff groups and individual matches stay inside the simulation. Combat setup stays in the pure model. For Best-of-X, the model calls `runSeries` once per pairing. Rounds are simulation iterations with ECS result events. They do not create child commands. The driver prepares participants once and calls `runRound` from `@App/services/CombatService`. Each call creates an isolated world internally and returns a report with initial snapshots. Replay uses recorded rows. Cast scheduling runs inside the model through `stepCombat`. Individual skill activations are ECS events.

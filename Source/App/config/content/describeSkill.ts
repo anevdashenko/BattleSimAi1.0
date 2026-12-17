@@ -7,7 +7,13 @@ export function describeSkill(id: string, catalog: Catalog): string {
   const components = catalog.skills[id].components;
   const cooldown = components.find(c => c.key === 'ComponentCooldown');
   const interval = cooldown ? ' every ' + seconds(cooldown.params.ticks) + 's' : '';
-  for (const component of components) {
+  const trigger = components.find(c => c.key === 'ComponentOnTrigger');
+  const bonuses = trigger?.params.ids.flatMap(key => catalog.effects[key].components.flatMap(({ params }) =>
+    'modifiers' in params ? [{ key: 'ComponentStatModifier' as const, params }] : [])) ?? [];
+  for (const component of [...components, ...bonuses]) {
+    if (component.key === 'ComponentElapsedTime') parts.push('After ' + seconds(component.params.ticks) + 's.');
+    if (component.key === 'ComponentHealthBelow') parts.push('At ' + Math.round(component.params.ratio * 100) + '% HP or less.');
+    if (component.key === 'ComponentDamageTakenThreshold') parts.push('After losing ' + component.params.amount + ' HP in total.');
     if (component.key === 'ComponentEffects') {
       for (const effect of component.params.ids) {
         for (const { params } of catalog.effects[effect].components) {
@@ -41,7 +47,7 @@ export function describeSkill(id: string, catalog: Catalog): string {
         parts.push('Bleed interval ' + (op === 'Multiplicative' ? '×' + values.BleedIntervalTicks : signed(values.BleedIntervalTicks) + ' ticks') + '.');
       }
       if (values.MaxHealth) parts.push(signed(values.MaxHealth) + ' base maximum HP.');
-      if (values.BonusHealth) parts.push(signed(values.BonusHealth) + ' maximum HP.');
+      if (values.BonusHealth) parts.push(signed(values.BonusHealth) + ' current and maximum HP.');
       if (values.HealthPercent) parts.push(signed(values.HealthPercent * 100) + '% maximum HP.');
       if (values.ShieldMax) parts.push('Absorb up to ' + values.ShieldMax + ' damage.');
       if (values.ShieldRegenPerTick) parts.push('Shield regen ' + signed(values.ShieldRegenPerTick) + ' per tick.');
@@ -54,5 +60,6 @@ export function describeSkill(id: string, catalog: Catalog): string {
       if (!parts.length) parts.push(...Object.entries(values).map(([name, value]) => name + ' ' + value));
     }
   }
+  if (trigger) parts.push('Once per round. Lasts until round end.');
   return parts.join(' ');
 }

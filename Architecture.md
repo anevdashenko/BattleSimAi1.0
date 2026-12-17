@@ -90,9 +90,13 @@ Scenes/screens should not invent ad-hoc text/button styles. Prefer App wrappers 
 - `Tag*` = marker with no payload; `Event*` = one-tick signal, then cleanup (`GAME_EVENT_KEYS` in `tick.ts`).
 - Despawn only via `TagDestroyed`; dedicated `destroySystem` runs **last** in the tick pipeline.
 - Portable helpers: `Source/Infrastructure/ecs/` (lifecycle, entityId, blueprints, eventCleanup). Each round uses `features/round/initializeRound.ts` with prepared participants, the validated catalog and a uint32 seed. Round-local IDs and the effect counter are independent of global allocation. Only units own stats. See [`ecs_map.md`](ecs_map.md).
-- `stepCombat(world, catalog, rng)` advances the clock, recalculates stats (with tick-side `clampStats`), recomputes each unit's max HP from `MaxHealth`/`BonusHealth`/`HealthPercent` (growth tops current HP up to the new cap, shrink clamps it), advances cooldowns against `max(1, ceil(baseTicks × CooldownMultiplier))`, regenerates energy shields, ticks living bleed instances and expands casts in participant/skill ID order. It resolves all damage — shield absorption first, then HP — before healing survivors, determines KO before timeout, optionally collects replay rows and calls `finishTick` once. `services/CombatService.ts` exports the pure bounded `runRound` driver. Full and summary modes use identical simulation and RNG.
+- `stepCombat(world, catalog, rng)` advances the clock, recalculates stats (with tick-side `clampStats`), recomputes each unit's max HP from `MaxHealth`/`BonusHealth`/`HealthPercent` (growth tops current HP up to the new cap, shrink clamps it), advances cooldowns against `max(1, ceil(baseTicks × CooldownMultiplier))`, regenerates energy shields, ticks living bleed instances and expands casts in participant/skill ID order. It resolves all damage — shield absorption first, then HP — then checks one-shot forms on survivors before healing them, determines KO before timeout, optionally collects replay rows and calls `finishTick` once. `services/CombatService.ts` exports the pure bounded `runRound` driver. Full and summary modes use identical simulation and RNG.
 - Tick order: feature systems → event consumers → event cleanup → **`destroySystem` (last)** (`finishTick`).
 - ECS systems do not start commands; a command drives the world and waits for outcomes. Simulation game state lives in ECS components, not in `CommandContext`.
+
+### Second forms
+
+A form pairs one time, remaining HP or cumulative HP loss condition with OnTrigger. Only self-targeted StatModifier blueprints from effects.json can be referenced by OnTrigger. They enter the normal stats pass on the following tick and last for the round. Replay records one activation per form and both HP values whenever the cap changes. See [Second form](Docs/WorkPlan/SecondForm.md).
 
 ## Level selection and progress
 

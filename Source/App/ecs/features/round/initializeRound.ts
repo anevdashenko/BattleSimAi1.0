@@ -8,6 +8,7 @@ function spawnUnit(world: GameWorld, id: string, unit: PreparedUnit, catalog: Ca
   const entity = world.add({
     ComponentEntityId: { id },
     ComponentParticipantId: unit.participantId,
+    ComponentDamageTaken: 0,
     ComponentHealth: defaults.max_hp,
     ComponentMaxHealth: defaults.max_hp,
     ComponentBaseStats: { ...defaults.base_stats },

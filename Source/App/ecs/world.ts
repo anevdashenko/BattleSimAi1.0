@@ -37,6 +37,13 @@ import type {
   TagModifierApplied,
 } from '@App/ecs/features/stats/components';
 import type {
+  ComponentHealthBelow,
+  ComponentElapsedTime,
+  ComponentDamageTakenThreshold,
+  ComponentOnTrigger,
+  ComponentDamageTaken,
+  TagTriggered,
+  EventFormTriggered,
   ComponentParentId,
   ComponentSkillId,
   ComponentSelectionIndex,
@@ -88,6 +95,13 @@ export type Entity = {
   ComponentRemainingTicks?: ComponentRemainingTicks;
   TagModifierApplied?: TagModifierApplied;
 
+  ComponentHealthBelow?: ComponentHealthBelow;
+  ComponentElapsedTime?: ComponentElapsedTime;
+  ComponentDamageTakenThreshold?: ComponentDamageTakenThreshold;
+  ComponentOnTrigger?: ComponentOnTrigger;
+  ComponentDamageTaken?: ComponentDamageTaken;
+  TagTriggered?: TagTriggered;
+  EventFormTriggered?: EventFormTriggered;
   ComponentParentId?: ComponentParentId;
   ComponentSkillId?: ComponentSkillId;
   ComponentSelectionIndex?: ComponentSelectionIndex;

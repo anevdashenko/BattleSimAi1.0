@@ -1,3 +1,4 @@
+import { checkFormsSystem, activateFormsSystem } from '@App/ecs/features/skills/formSystems';
 import { calculateDamageSystem, applyDamageSystem, healingSystem } from '@App/ecs/features/effects/resolveEffects';
 import { collectEventsSystem, type BattleRow } from '@App/ecs/features/round/events';
 import { roundOutcomeSystem } from '@App/ecs/features/round/roundOutcomeSystem';
@@ -16,7 +17,7 @@ import { createEventCleanupSystem } from '@Infrastructure/ecs/eventCleanup/creat
 /** `Event*` keys removed each tick (one tick/frame/cycle); `Request*` consumed then cleared. */
 export const GAME_EVENT_KEYS: readonly string[] = [
   'RequestEquip', 'RequestUnequip', 'RequestLock', 'RequestResetLoadout',
-  'EventActivated', 'EventCombat', 'EventDamageApplied', 'EventRoundCompleted', 'EventSeriesCompleted',
+  'EventFormTriggered', 'EventActivated', 'EventCombat', 'EventDamageApplied', 'EventRoundCompleted', 'EventSeriesCompleted',
 ];
 
 const eventCleanupSystem = createEventCleanupSystem({ clearKeys: [...GAME_EVENT_KEYS] });
@@ -57,6 +58,8 @@ export function stepCombat(world: GameWorld, catalog: Catalog, rng: Rng, rows?: 
   scheduleCombat(world, catalog);
   calculateDamageSystem(world, rng);
   applyDamageSystem(world, rng);
+  checkFormsSystem(world);
+  activateFormsSystem(world, catalog);
   healingSystem(world);
   roundOutcomeSystem(world);
   if (rows) collectEventsSystem(world, catalog.game.tick_ms, rows);

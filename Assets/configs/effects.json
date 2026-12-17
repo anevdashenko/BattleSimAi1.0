@@ -6,5 +6,35 @@
   "restore": {
     "target": "self",
     "components": [{ "component_id": "HealEffect", "params": { "amount": 12 } }]
+  },
+  "power_150": {
+    "target": "self",
+    "components": [
+      {"component_id": "StatModifier", "params": {"operation": "Multiplicative", "modifiers": {"DamageMultiplier": 1.5}}}
+    ]
+  },
+  "quick_80": {
+    "target": "self",
+    "components": [
+      {"component_id": "StatModifier", "params": {"operation": "Multiplicative", "modifiers": {"CooldownMultiplier": 0.8}}}
+    ]
+  },
+  "health_20": {
+    "target": "self",
+    "components": [
+      {"component_id": "StatModifier", "params": {"operation": "Additive", "modifiers": {"BonusHealth": 20}}}
+    ]
+  },
+  "health_12": {
+    "target": "self",
+    "components": [
+      {"component_id": "StatModifier", "params": {"operation": "Additive", "modifiers": {"BonusHealth": 12}}}
+    ]
+  },
+  "damage_2": {
+    "target": "self",
+    "components": [
+      {"component_id": "StatModifier", "params": {"operation": "Additive", "modifiers": {"BonusDamage": 2}}}
+    ]
   }
 }

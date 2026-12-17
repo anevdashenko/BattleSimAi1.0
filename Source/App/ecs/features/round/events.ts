@@ -7,6 +7,8 @@ type Cast = { sourceId: string; skillId: string };
 type Change = Cast & { targetId: string; amount: number; hpAfter: number };
 type Damage = Change & ComponentConfirmedDamage & { kind: 'damage'; messageKey: 'damage' | 'critical' };
 type Other =
+  | (Cast & { kind: 'form'; messageKey: 'triggered' })
+  | { kind: 'capacity'; messageKey: 'maxHp'; targetId: string; hpAfter: number; maxHp: number }
   | (Cast & { kind: 'cast'; messageKey: 'cast' })
   | (Change & ComponentConfirmedDamage & { kind: 'dot'; messageKey: 'bleed' })
   | (Change & { kind: 'shield'; messageKey: 'shield' })
