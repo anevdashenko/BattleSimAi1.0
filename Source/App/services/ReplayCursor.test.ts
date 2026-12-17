@@ -29,6 +29,18 @@ const round: ReplayRound = {
 };
 
 describe('ReplayCursor', () => {
+  it('rewinds simultaneous hits and restores the log window without the outcome row', () => {
+    const cursor = new ReplayCursor(round);
+    expect(cursor.seek(200, 2)).toEqual(round.rows.slice(1, 3));
+    expect(cursor.hp).toEqual(round.finalHp);
+    expect(cursor.seek(100, 2)).toEqual([round.rows[0]]);
+    expect(cursor.outcome).toBeUndefined();
+    expect(cursor.hp).toEqual({ left: 10, right: 10 });
+    expect(cursor.seek(0, 2)).toEqual([]);
+    expect(cursor.seek(300, 2)).toEqual(round.rows.slice(1, 3));
+    expect(cursor.outcome).toEqual(round.outcome);
+  });
+
   it('consumes every row once including simultaneous lethal hits across different frame sizes', () => {
     for (const frames of [[99, 1, 0, 99, 1], [8000]]) {
       const cursor = new ReplayCursor(round);

@@ -1,8 +1,7 @@
 import type Phaser from 'phaser';
 import { arenaUnit } from '@App/view/ui/clash';
 import { DEPTH } from '@App/view/ui/depth';
-import { addGameText } from '@App/view/ui/gameText';
-import { createScrollArea, type ScrollArea } from '@App/view/ui/scrollArea';
+import { createSlider } from '@App/view/ui/zoomSlider';
 import { tournamentPanel } from '@App/view/ui/tournamentPanel';
 import type { TextButton } from '@App/view/ui/textButton';
 import { oneDecimal } from '@Infrastructure/format';
@@ -10,9 +9,6 @@ import { oneDecimal } from '@Infrastructure/format';
 type Fighter = { id: string; participantId: string; hp: number; maxHp: number };
 
 type LogEntry = { text: string; color: string };
-
-/** Scrollable terminal log shown once playback ends. */
-const LOG = { x: 38, y: 850, width: 644, height: 268, step: 30, lineLimit: 600 };
 
 function setButtonVisible(button: TextButton, visible: boolean) {
   button.bg.setVisible(visible);
@@ -37,9 +33,6 @@ export function buildReplay(scene: Phaser.Scene, number: number, fighters: Fight
     return Array.from({ length: count }, () => ui.label(0, 0, '', size).setAlpha(0));
   }
   const lines = labels(6, 24);
-  const history: LogEntry[] = [];
-  let area: ScrollArea | undefined;
-  const pool: Phaser.GameObjects.Text[] = [];
   const views = new Map(fighters.map((unit, i) => {
     const x = i ? 530 : 190;
     const color = i ? '#ffac98' : '#80f9d4';
@@ -74,34 +67,9 @@ export function buildReplay(scene: Phaser.Scene, number: number, fighters: Fight
       ...(floating ? { y: y - 70 } : {}) });
   }
 
-  /** Renders only the log lines inside the viewport; the pool stays small for long rounds. */
-  function draw(offset: number) {
-    if (!area) return;
-    const first = Math.max(0, Math.floor(offset / LOG.step));
-    const last = Math.min(history.length - 1, Math.ceil((offset + LOG.height) / LOG.step));
-    const count = Math.max(0, last - first + 1);
-    while (pool.length < count) {
-      const label = addGameText(scene, 0, 0, '', { fontSize: '23px' }).setOrigin(0.5);
-      area.container.add(label);
-      pool.push(label);
-    }
-    pool.forEach((label, i) => {
-      const entry = history[first + i];
-      if (!entry) {
-        label.setVisible(false);
-        return;
-      }
-      label.setVisible(true).setAlpha(1).setText(entry.text).setColor(entry.color).setScale(1)
-        .setPosition(LOG.width / 2, (first + i) * LOG.step + LOG.step / 2);
-      if (label.width > LOG.width - 44) label.setScale((LOG.width - 44) / label.width);
-    });
-  }
-
   return {
     skip, speeds, clock, status, close,
     log(text: string, color: string) {
-      history.push({ text, color });
-      if (history.length > LOG.lineLimit) history.shift();
       show(lines, 360, 1060, 36, text, color, false);
     },
     change(id: string, hp: number, text: string, color: string) {
@@ -109,26 +77,32 @@ export function buildReplay(scene: Phaser.Scene, number: number, fighters: Fight
       view.health(hp, true);
       show(view.deltas, view.x, 562, 42, text, color, true);
     },
-    /** Ends playback: keeps the whole log scrollable and reveals the Close button. */
-    finish() {
-      if (area) return;
+    logSize: lines.length,
+    review(hp: Record<string, number>, entries: LogEntry[]) {
+      for (const [id, view] of views) view.health(hp[id], false);
+      lines.forEach((line, i) => {
+        const entry = entries[i];
+        line.setAlpha(entry ? 1 : 0);
+        if (!entry) return;
+        line.setPosition(360, 860 + i * 36).setText(entry.text).setColor(entry.color);
+        line.setScale(Math.min(1, 632 / line.width));
+      });
+    },
+    finish(onSeek: (progress: number) => void) {
       for (const { button } of speeds) setButtonVisible(button, false);
       setButtonVisible(skip, false);
-      for (const line of lines) {
-        scene.tweens.killTweensOf(line);
-        line.setAlpha(0);
+      scene.tweens.killTweensOf(ui.panel.list);
+      for (const view of views.values()) {
+        for (const label of view.deltas) label.setAlpha(0);
       }
       setButtonVisible(close, true);
-      area = createScrollArea(scene, {
-        x: LOG.x, y: LOG.y, width: LOG.width, height: LOG.height,
-        depth: DEPTH.modal + DEPTH.modalStep + 1, onScroll: draw,
-      });
-      area.setContentHeight(history.length * LOG.step);
-      area.setScrollY(history.length * LOG.step);
+      return createSlider(scene, {
+        x: 360, y: 1090, trackWidth: 596, min: 0, max: 1, initial: 1,
+        depth: DEPTH.modal + DEPTH.modalStep + 1, onChange: onSeek,
+      }).destroy;
     },
     destroy() {
       scene.tweens.killTweensOf(ui.panel.list);
-      area?.destroy();
       ui.destroy();
     },
   };

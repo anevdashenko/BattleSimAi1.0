@@ -295,6 +295,6 @@ Source/
 | Small command with a descriptive name | A "god" command for the whole screen with all the logic |
 | View only builds objects | Service calls / domain logic in scenes |
 
-BrowseHistoryCommand holds the pause and keeps its list mounted while awaiting PlayReplayCommand. Each parent suspends input until its child returns. PlayReplayCommand never ends playback by itself: after Skip or the terminal row it waits for its Close button before returning.
+BrowseHistoryCommand holds the pause and keeps its list mounted while awaiting PlayReplayCommand. Each parent suspends input until its child returns. PlayReplayCommand never ends playback by itself: after Skip or the terminal row it binds timeline input to ReplayCursor.seek until Close and disposes the slider on exit.
 
 The step 16 navigation check verifies that closing history leaves ShowResultsCommand active and returning to the grid removes Game session keys.

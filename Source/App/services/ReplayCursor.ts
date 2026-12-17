@@ -31,15 +31,31 @@ export class ReplayCursor {
     return this.index === this.round.rows.length ? this.round.outcome : undefined;
   }
 
+  /** Restore recorded health and return the visible events at an absolute time. */
+  seek(timeMs: number, limit: number) {
+    if (timeMs < this.elapsed) {
+      this.index = 0;
+      this.elapsed = 0;
+      for (const unit of this.round.initialUnits) this.hp[unit.id] = unit.hp;
+    }
+    this.moveTo(Math.max(0, timeMs));
+    const end = this.index - (this.outcome ? 1 : 0);
+    return this.round.rows.slice(Math.max(0, end - limit), end);
+  }
+
   advance(deltaMs: number) {
     const start = this.index;
-    this.elapsed = Math.min(durationMs(this.round), this.elapsed + deltaMs);
+    this.moveTo(this.elapsed + deltaMs);
+    return this.round.rows.slice(start, this.index);
+  }
+
+  private moveTo(timeMs: number) {
+    this.elapsed = Math.min(durationMs(this.round), timeMs);
     const rows = this.round.rows;
     while (this.index < rows.length && rows[this.index].timeMs <= this.elapsed) {
       const row = rows[this.index++];
       if ('hpAfter' in row) this.hp[row.targetId] = row.hpAfter;
     }
-    return rows.slice(start, this.index);
   }
 
   message(row: Row): string {

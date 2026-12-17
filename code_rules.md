@@ -41,6 +41,6 @@
 - no servers left running; Windows `npm.cmd`; PowerShell no `&&`.
 - `noUnusedLocals`, `noUnusedParameters`, strict.
 
-- Для повтора используй ReplayCursor и сохранённые hpAfter. При возврате сохраняй раскрытый matchId и прокрутку.
+- Для повтора используй ReplayCursor и сохранённые hpAfter. После окончания или Skip синхронизируй статичный лог и HP с ползунком времени. При возврате сохраняй раскрытый matchId и прокрутку.
 
 При изменении формата отчёта сверяй порядок событий и исходы до обновления контрольных значений в prototype.test.ts.

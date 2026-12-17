@@ -26,6 +26,10 @@ export type ZoomSlider = {
  * also swallows pointer input so dragging on the bar does not pan the map under it.
  */
 export function createZoomSlider(scene: Phaser.Scene, options: ZoomSliderOptions): ZoomSlider {
+  return createSlider(scene, options, true);
+}
+
+export function createSlider(scene: Phaser.Scene, options: ZoomSliderOptions, showZoom = false): ZoomSlider {
   const { x, y, trackWidth, min, max, depth = 0, onChange } = options;
   const clamp = (value: number) => Math.min(max, Math.max(min, value));
   let value = clamp(options.initial ?? 1);
@@ -39,6 +43,7 @@ export function createZoomSlider(scene: Phaser.Scene, options: ZoomSliderOptions
   const track = scene.add.graphics();
   const knob = scene.add.circle(0, 0, 13, 0xd6e8ff).setStrokeStyle(3, 0x679ed0, 0.95);
   const hit = scene.add.zone(0, 0, trackWidth + 160, 54).setInteractive();
+  caption.setVisible(showZoom);
   layer.add([caption, readout, track, knob, hit]);
 
   const draw = () => {
@@ -48,13 +53,14 @@ export function createZoomSlider(scene: Phaser.Scene, options: ZoomSliderOptions
       .fillStyle(0x06122a, 0.95).fillRoundedRect(-trackWidth / 2, -6, trackWidth, 12, 6)
       .fillStyle(0x2f6fb8, 1).fillRoundedRect(-trackWidth / 2, -6, Math.max(12, px + trackWidth / 2), 12, 6);
     knob.setPosition(px, 0);
-    readout.setText(Math.round(value * 100) + '%');
+    if (showZoom) readout.setText(Math.round(value * 100) + '%');
   };
 
   const setFromPointer = (pointer: Phaser.Input.Pointer) => {
     // Outside the track the strip only blocks input; the value keeps its edge value.
     const local = Math.min(trackWidth / 2, Math.max(-trackWidth / 2, pointer.x - x));
-    const next = Math.round((min + ((local + trackWidth / 2) / trackWidth) * (max - min)) * 100) / 100;
+    const raw = min + ((local + trackWidth / 2) / trackWidth) * (max - min);
+    const next = showZoom ? Math.round(raw * 100) / 100 : raw;
     if (next === value) return;
     value = next;
     draw();
@@ -63,7 +69,7 @@ export function createZoomSlider(scene: Phaser.Scene, options: ZoomSliderOptions
   const withinTrack = (pointer: Phaser.Input.Pointer) =>
     Math.abs(pointer.x - x) <= trackWidth / 2;
   const onDown = (pointer: Phaser.Input.Pointer) => {
-    if (!withinTrack(pointer)) return;
+    if (showZoom && !withinTrack(pointer)) return;
     dragging = true;
     setFromPointer(pointer);
   };

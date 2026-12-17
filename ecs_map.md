@@ -131,6 +131,6 @@ Playtest uses the normal loadout, tournament and round worlds. The editor draft 
 
 Island evaluation uses the existing tournament and combat worlds in summary mode. Fitness reads ComponentPoints through standings. Playoff points affect ordering only. The shared boss comparison reuses the same summary tournament in worker zero. Migration operates on ordered skill IDs between tournaments.
 
-ReplayCursor reads initialUnits and ordered BattleRow snapshots after the tournament. Playback creates no world and runs no systems.
+ReplayCursor reads initialUnits and ordered BattleRow snapshots after the tournament. Playback and timeline seeking use recorded hpAfter values and run no ECS systems.
 
 The v1 prototype fixture exercises the complete tick pipeline, including expiration before cleanup and terminal replay collection.

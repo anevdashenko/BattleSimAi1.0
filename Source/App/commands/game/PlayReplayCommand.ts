@@ -7,6 +7,16 @@ import { oneDecimal } from '@Infrastructure/format';
 
 type Rows = ReturnType<ReplayCursor['advance']>;
 
+function logColor(row: Rows[number]) {
+  switch (row.kind) {
+    case 'heal': return '#80f9d4';
+    case 'shield': return '#7fd0ff';
+    case 'damage': return row.critical ? '#ffdc7f' : '#ff9386';
+    case 'dot': return '#ff9386';
+    default: return '#c6dcff';
+  }
+}
+
 export class PlayReplayCommand extends Command {
   constructor(private readonly round: ReplayRound, private readonly roundNumber: number) {
     super();
@@ -42,33 +52,33 @@ export class PlayReplayCommand extends Command {
           finishAt = now + 1100;
         } else if (row.kind === 'damage' || row.kind === 'heal' || row.kind === 'dot' || row.kind === 'shield') {
           const critical = row.kind === 'damage' && row.critical;
-          const shielded = row.kind === 'shield';
-          const color = row.kind === 'heal' ? '#80f9d4' : critical ? '#ffdc7f' : shielded ? '#7fd0ff' : '#ff9386';
+          const color = logColor(row);
           const prefix = row.kind === 'heal' ? '+' : critical ? 'CRIT -' : '-';
           ui.change(row.targetId, row.hpAfter, prefix + oneDecimal(row.amount), color);
           ui.log(message, color);
         } else {
-          ui.log(message, '#c6dcff');
+          ui.log(message, logColor(row));
         }
       }
     };
 
     while (!skipped && previous < finishAt) {
       await this.nextFrame();
+      if (skipped) break;
       const now = performance.now();
       const rows = cursor.advance((now - previous) * speed);
       previous = now;
       ui.clock.setText(clock());
       show(rows, now);
     }
-    if (skipped) {
-      // Jump straight to the terminal row so the final state and log are complete.
-      show(cursor.advance(durationMs(this.round)), performance.now());
+    const seek = (progress: number) => {
+      const rows = cursor.seek(progress * durationMs(this.round), ui.logSize);
       ui.clock.setText(clock());
-    }
-
-    // Playback never closes itself: the player scrolls the finished log and closes it.
-    ui.finish();
+      ui.status.setText(cursor.outcome ? cursor.message(this.round.rows.at(-1)!) : '');
+      ui.review(cursor.hp, rows.map(row => ({ text: cursor.message(row), color: logColor(row) })));
+    };
+    this.addDisposer(ui.finish(seek));
+    seek(1);
     await this.waitFor<void>(resolve => onButtonClick(ui.close, () => resolve()));
   }
 }

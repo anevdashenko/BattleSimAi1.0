@@ -15,7 +15,9 @@ const ui = vi.hoisted(() => ({
   status: { setText: vi.fn() },
   log: vi.fn(),
   change: vi.fn(),
-  finish: vi.fn(),
+  logSize: 6,
+  review: vi.fn(),
+  finish: vi.fn((_seek: (progress: number) => void) => vi.fn()),
   destroy: vi.fn(),
 }));
 
@@ -78,7 +80,15 @@ describe('replay lifetime', () => {
     await new Promise(resolve => setTimeout(resolve, 5));
     ui.skip.dispatchEvent(new Event('click'));
     await vi.waitFor(() => expect(ui.finish).toHaveBeenCalledTimes(1));
-    expect(ui.status.setText).toHaveBeenCalled();
+    const seek = ui.finish.mock.calls[0][0];
+    seek(0);
+    expect(ui.status.setText).toHaveBeenLastCalledWith('');
+    expect(ui.review).toHaveBeenLastCalledWith(expect.anything(), []);
+    seek(0.5);
+    expect(ui.clock.setText).toHaveBeenLastCalledWith('0.1s  /  0.2s');
+    expect(ui.review).toHaveBeenLastCalledWith(expect.anything(), [expect.objectContaining({ text: 'ai-1 casts strike' })]);
+    seek(1);
+    expect(ui.status.setText).toHaveBeenLastCalledWith('Double KO  /  Both lost');
     expect(ui.destroy).not.toHaveBeenCalled();
     expect(isSettled()).toBe(false);
 
