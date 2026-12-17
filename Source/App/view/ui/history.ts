@@ -9,7 +9,7 @@ export type HistoryItem = { id: string; title: string; detail: string; player: b
 export function buildHistory(scene: Phaser.Scene) {
   const ui = tournamentPanel(scene, DEPTH.modal);
   ui.label(360, 212, 'Match history', 51, '#ffe29a');
-  ui.label(360, 269, 'Select a match, then a round to replay', 23, '#bddcff');
+  ui.label(360, 269, 'Select one of your matches, then a round to replay', 23, '#bddcff');
   const close = ui.button(360, 1170, 'Back to results', 420);
   const area = createScrollArea(scene, {
     x: 38, y: 310, width: 644, height: 788, depth: DEPTH.modal + 1,

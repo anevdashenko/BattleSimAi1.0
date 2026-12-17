@@ -1,4 +1,5 @@
 import { EditorKey, EditorRequestsKey, SceneServiceKey } from '@App/commands/contextKeys';
+import { describeSkill } from '@App/config/content/describeSkill';
 import { levelFile } from '@App/config/content/levels';
 import { fields, type Field } from '@App/services/EditorService';
 import { buildEditor } from '@App/view/ui/editor';
@@ -10,7 +11,8 @@ export class EditLevelCommand extends Command {
     const editor = this.context.get(EditorKey);
     const scene = this.context.get(SceneServiceKey).currentScene!;
     const skills = Object.keys(editor.catalog.skills);
-    const ui = buildEditor(scene, Object.values(fields), skills);
+    const ui = buildEditor(scene, Object.entries(fields), skills,
+      id => describeSkill(id, editor.catalog));
     this.addDisposer(ui.destroy);
     ui.area.setScrollY(editor.scroll);
     this.addDisposer(() => { editor.scroll = ui.area.scrollY; });
@@ -30,16 +32,15 @@ export class EditLevelCommand extends Command {
         if (error.width > 204) error.setScale(204 / error.width);
       }
       skills.forEach((id, i) => {
-        const { toggle } = ui.rows[i];
+        const { toggle, status } = ui.rows[i];
         const on = editor.includes(id);
-        const color = on ? 0x12665c : 0x263855;
-        toggle.bg.setData('baseColor', color).setFillStyle(color);
-        toggle.label.setText((on ? 'ON   /   ' : 'OFF   /   ') + id).setScale(1);
-        if (toggle.label.width > 356) toggle.label.setScale(356 / toggle.label.width);
-        if (id === 'strike') toggle.label.setText('BASE   /   strike');
+        const base = id === 'strike' ? 0x1d4f7c : on ? 0x12665c : 0x263855;
+        toggle.bg.setData('baseColor', base).setFillStyle(base);
+        status.setText(id === 'strike' ? 'BASE' : on ? 'ON' : 'OFF');
+        status.setColor(id === 'strike' ? '#9fd0ff' : on ? '#7dffb2' : '#8fa3c0');
       });
       ui.note.setText(layoutError || editor.notice || (focus ? 'Type digits   /   Tab next   /   Enter done' :
-        'Click a value to edit   /   Toggle skills on or off'));
+        'Click a value to edit   /   Hover a field or a cube for details'));
       ui.estimate.setText(estimate === undefined ? (errors.size ? 'Check highlighted fields' : 'Generate a tree first') : estimate + ' main series before playoffs');
       setButtonEnabled(ui.generate, !errors.size);
       setButtonEnabled(ui.review, !!input);
@@ -86,6 +87,10 @@ export class EditLevelCommand extends Command {
     window.addEventListener('keydown', keyboard);
     this.addDisposer(() => window.removeEventListener('keydown', keyboard));
     render();
+    this.addDisposer(onButtonClick(ui.recommend, () => {
+      editor.recommend();
+      activate();
+    }));
     this.addDisposer(onButtonClick(ui.generate, () => {
       if (editor.generateTree().input) this.context.get(EditorRequestsKey).request('Tree');
       else activate();

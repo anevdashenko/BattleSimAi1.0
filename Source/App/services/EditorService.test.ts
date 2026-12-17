@@ -65,6 +65,22 @@ describe('level editor', () => {
     expect(editor.check().input).toBeUndefined();
   });
 
+  it('recommends layout values that fit the enabled skill count', () => {
+    const { editor } = setup();
+    editor.edit('points', '1');
+    editor.edit('radius', '160');
+    editor.edit('degree', '1');
+    editor.recommend();
+    expect(editor.check().input).toBeUndefined();
+    expect(editor.notice).toBe('Recommended for 3 skills (points 2, gap 168)');
+    expect(editor.value('points')).toBe('2');
+    expect(editor.value('degree')).toBe('4');
+    expect(Number(editor.value('radius'))).toBe(238);
+    const check = editor.generateTree();
+    expect(check.errors.size).toBe(0);
+    expect(check.input).toBeDefined();
+  });
+
   it('retains the graph across bot settings and discards it on layout edits', () => {
     const { editor } = setup();
     const original = editor.tree;

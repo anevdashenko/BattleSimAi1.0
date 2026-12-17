@@ -30,7 +30,7 @@ export class BrowseHistoryCommand extends Command {
   protected async execute(): Promise<void> {
     this.addDisposer(this.context.get(PauseKey).acquire('history'));
     const report = this.context.get(TournamentSessionKey).completed;
-    const matches = selectHistory(report);
+    const matches = selectHistory(report).filter(m => m.participantIds.includes(report.playerId));
     const ui = buildHistory(this.context.get(SceneServiceKey).currentScene!);
     this.addDisposer(ui.destroy);
     let selected: string | undefined;

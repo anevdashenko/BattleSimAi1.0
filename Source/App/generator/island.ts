@@ -1,7 +1,9 @@
 import { readDraft } from '@App/config/content/levels';
 import { breed, genomeKey, initialPopulation, type Genome, type Pool } from '@App/generator/population';
 import { runTournament } from '@App/services/TournamentService';
+import { tournamentLog } from '@App/services/tournamentLog';
 import { createRng, hashString } from '@Infrastructure/random/rng';
+import { formatDuration, progressLog } from '@Infrastructure/log';
 
 export const islandDefaults = { populationSize: 8, mutationProbability: 0.2 } as const;
 
@@ -49,13 +51,15 @@ export function estimateIslandWork(input: IslandInput) {
 }
 
 function evaluate(config: ReturnType<typeof settings>, population: Genome[], generation: number) {
-  const { draft, catalog, islandId, seed } = config;
+  const { draft, catalog, islandId, seed, generations } = config;
+  const scope = `island ${islandId + 1} gen ${generation}/${generations}`;
+  const started = performance.now();
   const [playerSkillIds, ...opponents] = population;
   const attemptSeed = hashString(JSON.stringify([seed, islandId, 'tournament', generation]));
   const report = runTournament({
     catalog, attemptSeed, mode: 'summary', playerSkillIds,
     level: { ...draft, participants: population.length, opponents },
-  });
+  }, tournamentLog(scope));
   const ranked = report.standings.map(({ rank, points, skillIds }) => ({
     islandId, rank, skillIds, key: genomeKey(skillIds), winRate: points / (population.length - 1),
   }));
@@ -70,6 +74,9 @@ function evaluate(config: ReturnType<typeof settings>, population: Genome[], gen
     meanWinRate: ranked.reduce((sum, entry) => sum + entry.winRate, 0) / ranked.length,
     distinctCount: finalists.length, seriesPlayed: report.matches.length,
   };
+  progressLog(scope, `done in ${formatDuration(performance.now() - started)} — best `
+    + `${Math.round(metrics.bestWinRate * 100)}%  mean ${Math.round(metrics.meanWinRate * 100)}%  `
+    + `unique ${metrics.distinctCount}  series ${metrics.seriesPlayed}`);
   return { ranked, finalists, metrics, attemptSeed };
 }
 

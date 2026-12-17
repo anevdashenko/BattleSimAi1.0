@@ -2,6 +2,7 @@ import { evolveIsland } from '@App/generator/island';
 import { compareFinalists } from '@App/generator/opponents';
 import { TournamentMatchError } from '@App/services/TournamentService';
 import type { IslandRequest, IslandReply } from '@App/workers/islandProtocol';
+import { formatDuration, progressLog } from '@Infrastructure/log';
 
 export function createIslandProcessor(send: (reply: IslandReply) => void) {
   let start: Extract<IslandRequest, { type: 'start' }> | undefined;
@@ -9,17 +10,23 @@ export function createIslandProcessor(send: (reply: IslandReply) => void) {
   let generation = 0;
   return (message: IslandRequest) => {
     const { jobId, islandId } = message;
+    const scope = `island ${islandId + 1}`;
     try {
       if (message.type === 'start') {
         if (start || message.input.islandId !== islandId) throw new Error('Invalid island start');
         start = message;
         iterator = evolveIsland(start.input);
+        progressLog(scope, `job #${jobId} started — ${start.input.generations} generations, `
+          + `population ${start.input.populationSize ?? 8}, seed ${start.input.seed}`);
       }
       if (!start || start.jobId !== jobId || start.islandId !== islandId) throw new Error('Unknown island job');
       const { input, migrantCount } = start;
       if (message.type === 'compare') {
         if (generation !== input.generations || islandId !== 0) throw new Error('Unexpected boss comparison');
+        const started = performance.now();
+        progressLog(scope, `boss comparison over ${message.builds.length} builds…`);
         const keys = compareFinalists(input, message.builds, message.seed);
+        progressLog(scope, `boss comparison done in ${formatDuration(performance.now() - started)}`);
         send({ type: 'ranking', jobId, islandId, keys });
         return;
       }

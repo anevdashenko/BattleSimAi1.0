@@ -1,0 +1,305 @@
+{
+  "id": 13,
+  "participants": 3,
+  "points": 4,
+  "best_of": 5,
+  "root": "strike",
+  "nodes": [
+    {
+      "id": "strike",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "venom",
+      "x": -321,
+      "y": -409
+    },
+    {
+      "id": "bleed",
+      "x": -226,
+      "y": -191
+    },
+    {
+      "id": "energy_shield",
+      "x": -120,
+      "y": -324
+    },
+    {
+      "id": "siphon",
+      "x": -21,
+      "y": 170
+    },
+    {
+      "id": "vampiric_pact",
+      "x": 453,
+      "y": 254
+    },
+    {
+      "id": "glass_cannon",
+      "x": -4,
+      "y": 489
+    },
+    {
+      "id": "drain",
+      "x": -46,
+      "y": -165
+    },
+    {
+      "id": "deep_wound",
+      "x": 223,
+      "y": 349
+    },
+    {
+      "id": "executioner",
+      "x": 337,
+      "y": -15
+    },
+    {
+      "id": "fury",
+      "x": 506,
+      "y": -39
+    },
+    {
+      "id": "keen_edge",
+      "x": 149,
+      "y": 188
+    },
+    {
+      "id": "juggernaut",
+      "x": -202,
+      "y": 468
+    },
+    {
+      "id": "mighty",
+      "x": 206,
+      "y": -236
+    },
+    {
+      "id": "rending",
+      "x": 49,
+      "y": 327
+    },
+    {
+      "id": "berserk",
+      "x": -32,
+      "y": -471
+    },
+    {
+      "id": "bloodletter",
+      "x": -122,
+      "y": 318
+    },
+    {
+      "id": "frenzy",
+      "x": 169,
+      "y": 19
+    },
+    {
+      "id": "mend",
+      "x": -329,
+      "y": 23
+    },
+    {
+      "id": "sharp_eye",
+      "x": 367,
+      "y": -182
+    },
+    {
+      "id": "iron_will",
+      "x": -504,
+      "y": -129
+    },
+    {
+      "id": "heavy_hands",
+      "x": -189,
+      "y": 138
+    },
+    {
+      "id": "assassin",
+      "x": -167,
+      "y": -31
+    },
+    {
+      "id": "bulwark",
+      "x": 316,
+      "y": 154
+    },
+    {
+      "id": "bastion",
+      "x": -386,
+      "y": -251
+    },
+    {
+      "id": "haste",
+      "x": -462,
+      "y": 130
+    }
+  ],
+  "edges": [
+    [
+      "vampiric_pact",
+      "bulwark"
+    ],
+    [
+      "iron_will",
+      "bastion"
+    ],
+    [
+      "mighty",
+      "sharp_eye"
+    ],
+    [
+      "strike",
+      "assassin"
+    ],
+    [
+      "juggernaut",
+      "bloodletter"
+    ],
+    [
+      "strike",
+      "frenzy"
+    ],
+    [
+      "bleed",
+      "energy_shield"
+    ],
+    [
+      "keen_edge",
+      "bulwark"
+    ],
+    [
+      "glass_cannon",
+      "rending"
+    ],
+    [
+      "mend",
+      "haste"
+    ],
+    [
+      "bleed",
+      "bastion"
+    ],
+    [
+      "siphon",
+      "keen_edge"
+    ],
+    [
+      "rending",
+      "bloodletter"
+    ],
+    [
+      "executioner",
+      "frenzy"
+    ],
+    [
+      "siphon",
+      "rending"
+    ],
+    [
+      "energy_shield",
+      "drain"
+    ],
+    [
+      "deep_wound",
+      "rending"
+    ],
+    [
+      "drain",
+      "assassin"
+    ],
+    [
+      "mend",
+      "heavy_hands"
+    ],
+    [
+      "fury",
+      "sharp_eye"
+    ],
+    [
+      "venom",
+      "energy_shield"
+    ],
+    [
+      "mend",
+      "iron_will"
+    ],
+    [
+      "strike",
+      "keen_edge"
+    ],
+    [
+      "executioner",
+      "mighty"
+    ],
+    [
+      "mighty",
+      "berserk"
+    ],
+    [
+      "deep_wound",
+      "keen_edge"
+    ],
+    [
+      "bleed",
+      "drain"
+    ],
+    [
+      "glass_cannon",
+      "juggernaut"
+    ],
+    [
+      "glass_cannon",
+      "bloodletter"
+    ],
+    [
+      "deep_wound",
+      "bulwark"
+    ],
+    [
+      "strike",
+      "heavy_hands"
+    ],
+    [
+      "venom",
+      "bleed"
+    ],
+    [
+      "vampiric_pact",
+      "deep_wound"
+    ],
+    [
+      "mighty",
+      "frenzy"
+    ],
+    [
+      "drain",
+      "mighty"
+    ],
+    [
+      "iron_will",
+      "haste"
+    ],
+    [
+      "glass_cannon",
+      "deep_wound"
+    ]
+  ],
+  "opponents": [
+    [
+      "strike",
+      "assassin",
+      "drain",
+      "bleed",
+      "bastion"
+    ],
+    [
+      "strike",
+      "assassin",
+      "drain",
+      "bleed",
+      "energy_shield"
+    ]
+  ]
+}

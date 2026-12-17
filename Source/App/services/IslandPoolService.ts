@@ -5,6 +5,7 @@ import { genomeKey } from '@App/generator/population';
 import { createIslandWorker } from '@App/workers/createIslandWorker';
 import type { IslandReply, IslandRequest } from '@App/workers/islandProtocol';
 import { hashString } from '@Infrastructure/random/rng';
+import { formatDuration, progressLog } from '@Infrastructure/log';
 
 export type PoolInput = Omit<IslandInput, 'islandId' | 'seed'> & {
   islands: number;
@@ -72,6 +73,10 @@ export class IslandPoolService {
     const { island, size, migrantCount } = plan(input);
     const { islands, generations, masterSeed } = input;
     const jobId = ++this.sequence;
+    const started = performance.now();
+    const scope = `pool #${jobId}`;
+    progressLog(scope, `start — ${islands} island(s) × ${generations} generations, population ${size}, `
+      + `migrants ${migrantCount}, seed ${masterSeed}`);
     const latest = this.latest;
     return new Promise((resolve, reject) => {
       const workers: Transport[] = [];
@@ -90,11 +95,15 @@ export class IslandPoolService {
       const fail = (reason: unknown) => {
         if (settled) return;
         cleanup();
+        progressLog(scope, `failed after ${formatDuration(performance.now() - started)}: `
+          + (reason instanceof Error ? reason.message : String(reason)));
         reject(reason);
       };
       const abort = () => fail(signal?.reason ?? new DOMException('Generation cancelled', 'AbortError'));
       const finish = (result: GenerationResult) => {
         cleanup();
+        progressLog(scope, `finished in ${formatDuration(performance.now() - started)} — `
+          + `level ${result.level.id}, ${result.selected.length} opponents`);
         resolve(result);
       };
       const post = (message: IslandRequest) => {
@@ -120,6 +129,7 @@ export class IslandPoolService {
         const batch = workers.map((_, index) => waiting.get(index)!);
         waiting.clear();
         if (generation < generations) {
+          progressLog(scope, `generation ${generation} complete on all islands — exchanging migrants`);
           batch.forEach((entries, from) => post({ type: 'resume', jobId, islandId: (from + 1) % islands,
             generation, migrants: entries.map(entry => entry.skillIds) }));
           return;
@@ -131,6 +141,8 @@ export class IslandPoolService {
           if (!candidates.has(key)) candidates.set(key, { key, skillIds, origins: [] });
         }
         const builds = [...candidates.values()].map(item => item.skillIds);
+        progressLog(scope, `generations complete — ${candidates.size} unique builds, `
+          + `boss comparison over ${builds.length} of them`);
         if (builds.length === 1) return select([genomeKey(builds[0])]);
         post({ type: 'compare', jobId, islandId: 0, builds, seed: hashString(masterSeed + ':boss') });
       };

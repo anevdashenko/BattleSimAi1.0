@@ -1,5 +1,5 @@
 import type { Catalog } from '@App/config/content/catalog';
-import { generateTree, layoutDefaults } from '@App/generator/tree';
+import { generateTree, layoutDefaults, recommendLayout } from '@App/generator/tree';
 import { builds, readDraft } from '@App/config/content/levels';
 import type { GenerationResult } from '@App/generator/opponents';
 import { estimateIslandWork, islandDefaults } from '@App/generator/island';
@@ -13,6 +13,8 @@ export const fields = {
   radius: 'Radius', gap: 'Spacing', steps: 'Steps', extra: 'Extra links', degree: 'Max links',
 };
 export type Field = keyof typeof fields;
+/** Valid spacing range; the recommendation clamps into it before sizing the radius. */
+const gapRange = [156, 600] as const;
 export type Preview = GenerationResult & { seed: number };
 export type Check = { errors: Map<Field, string>; input?: PoolInput; estimate?: number; layoutError?: string };
 
@@ -52,6 +54,19 @@ export class EditorService {
     this.invalidate();
   }
 
+  /** Fill Points, Radius, Spacing, Steps, Max links and Extra links with the values that fit the enabled skill count. */
+  recommend() {
+    const count = Object.keys(this.catalog.skills).filter(id => this.includes(id)).length;
+    const wanted = Math.min(gapRange[1], Math.max(gapRange[0], Number(this.value('gap')) || layoutDefaults.gap));
+    const fit = recommendLayout(count, wanted);
+    const gap = Math.max(gapRange[0], fit.gap);
+    this.tree = undefined;
+    this.edit('points', String(fit.points));
+    this.edit('gap', String(gap));
+    for (const key of ['radius', 'steps', 'degree', 'extra'] as const) this.edit(key, String(fit[key]));
+    this.notice = `Recommended for ${count} skills (points ${fit.points}, gap ${gap})`;
+  }
+
   private invalidate() {
     this.notice = '';
     this.preview = undefined;
@@ -72,7 +87,7 @@ export class EditorService {
     };
     const skills = Object.keys(this.catalog.skills).filter(id => this.includes(id));
     const layout = {
-      radius: number('radius', 160, 1200), gap: number('gap', 156, 600), steps: number('steps', 1, 500),
+      radius: number('radius', 160, 1200), gap: number('gap', ...gapRange), steps: number('steps', 1, 500),
       extra: number('extra', 0, 100), degree: number('degree', 1, 100),
     };
     const best = this.value('best') ? number('best', 1) : undefined;
@@ -93,7 +108,7 @@ export class EditorService {
       try {
         this.tree = generateTree(skills, points, this.treeSeed, layout);
       } catch (error) {
-        this.notice = String(error);
+        this.notice = error instanceof Error ? error.message : String(error);
       }
     }
     if (!this.tree) return { errors };
